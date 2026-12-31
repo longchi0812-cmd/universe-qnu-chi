@@ -3,10 +3,12 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
 import RegisterPage from './pages/RegisterPage';
+import ReputationPage from './pages/ReputationPage';
 import { getCurrentUser, TOKEN_STORAGE_KEY } from './services/authService';
 
 function App() {
   const [view, setView] = useState('login');
+  const [activeTab, setActiveTab] = useState('profile');
   const [user, setUser] = useState(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const [oauthError, setOauthError] = useState('');
@@ -64,11 +66,47 @@ function App() {
 
   if (user) {
     return (
-      <ProfilePage
-        initialUser={user}
-        onUserUpdated={(updated) => setUser(updated)}
-        onLogout={handleLogout}
-      />
+      <div className="min-h-screen bg-slate-50">
+        <header className="bg-white border-b border-slate-200">
+          <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <span className="font-bold text-blue-700 text-base">UniVerse QNU</span>
+            <nav className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab('profile')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  activeTab === 'profile'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Hồ sơ cá nhân
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('reputation')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  activeTab === 'reputation'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Check-in GPS & Uy tín
+              </button>
+            </nav>
+          </div>
+        </header>
+
+        {activeTab === 'reputation' ? (
+          <ReputationPage />
+        ) : (
+          <ProfilePage
+            initialUser={user}
+            onUserUpdated={(updated) => setUser(updated)}
+            onLogout={handleLogout}
+          />
+        )}
+      </div>
     );
   }
 
