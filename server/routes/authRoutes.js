@@ -5,6 +5,9 @@ const {
   getGoogleAuthUrl,
   loginWithGoogleCode,
   getCurrentUser,
+  requestPasswordResetOtp,
+  verifyResetOtp,
+  resetPasswordWithOtp,
 } = require('../services/authService');
 const { requireAuth } = require('../middleware/authMiddleware');
 
@@ -97,6 +100,48 @@ router.get('/me', requireAuth, async (req, res) => {
     }
     console.error('Get current user error:', error);
     return res.status(500).json({ message: 'Không thể tải thông tin tài khoản.' });
+  }
+});
+
+router.post('/forgot-password', async (req, res) => {
+  try {
+    const { email } = req.body || {};
+    const result = await requestPasswordResetOtp(email);
+    return res.status(200).json({ message: result.message });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error('Forgot password error:', error);
+    return res.status(500).json({ message: 'Không thể gửi mã OTP lúc này.' });
+  }
+});
+
+router.post('/verify-otp', async (req, res) => {
+  try {
+    const { email, otp } = req.body || {};
+    const result = await verifyResetOtp({ email, otp });
+    return res.status(200).json(result);
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error('Verify OTP error:', error);
+    return res.status(500).json({ message: 'Không thể xác minh mã OTP.' });
+  }
+});
+
+router.post('/reset-password', async (req, res) => {
+  try {
+    const { email, otp, newPassword } = req.body || {};
+    const result = await resetPasswordWithOtp({ email, otp, newPassword });
+    return res.status(200).json(result);
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error('Reset password error:', error);
+    return res.status(500).json({ message: 'Không thể đặt lại mật khẩu.' });
   }
 });
 

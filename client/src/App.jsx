@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import { getCurrentUser, TOKEN_STORAGE_KEY } from './services/authService';
@@ -118,11 +119,16 @@ function App() {
     return <RegisterPage onSwitchToLogin={() => setView('login')} />;
   }
 
+  if (view === 'forgot-password') {
+    return <ForgotPasswordPage onSwitchToLogin={() => setView('login')} />;
+  }
+
   return (
     <LoginPage
       oauthError={oauthError}
       onLoginSuccess={handleLoginSuccess}
       onSwitchToRegister={() => setView('register')}
+      onSwitchToForgotPassword={() => setView('forgot-password')}
     />
   );
 }
