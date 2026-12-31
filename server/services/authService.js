@@ -2,10 +2,13 @@ const crypto = require('node:crypto');
 const bcrypt = require('bcrypt');
 const prisma = require('../prismaClient');
 const { signToken } = require('../utils/jwt');
+const { sendOtpEmail } = require('../utils/mailer');
 
 const SALT_ROUNDS = 10;
 const INITIAL_UC_BALANCE = 250;
 const BCRYPT_PREFIX_REGEX = /^\$2[aby]\$\d{2}\$/;
+const OTP_EXPIRES_MINUTES = 10;
+const OTP_MAX_ATTEMPTS = 5;
 
 const USER_PUBLIC_SELECT = {
   id: true,
@@ -323,11 +326,163 @@ async function getCurrentUser(userId) {
   return user;
 }
 
+function hashOtpCode(otpCode) {
+  return crypto.createHash('sha256').update(String(otpCode)).digest('hex');
+}
+
+/**
+ * Gửi mã OTP đặt lại mật khẩu tới email người dùng.
+ */
+async function requestPasswordResetOtp(email) {
+  const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    throw createHttpError(400, 'Địa chỉ email không hợp lệ.');
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { email: normalizedEmail },
+    select: { id: true, email: true },
+  });
+
+  if (!user) {
+    return {
+      sent: false,
+      message: 'Nếu email tồn tại trong hệ thống, mã OTP đã được gửi đến hộp thư của bạn.',
+    };
+  }
+
+  const otpCode = String(crypto.randomInt(100000, 1000000));
+  const otpHash = hashOtpCode(otpCode);
+  const expiresAt = new Date(Date.now() + OTP_EXPIRES_MINUTES * 60 * 1000);
+
+  const createdOtp = await prisma.$transaction(async (tx) => {
+    await tx.passwordResetOtp.updateMany({
+      where: { email: normalizedEmail, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+
+    return tx.passwordResetOtp.create({
+      data: {
+        email: normalizedEmail,
+        otpHash,
+        expiresAt,
+      },
+    });
+  });
+
+  try {
+    await sendOtpEmail(normalizedEmail, otpCode);
+  } catch (err) {
+    await prisma.passwordResetOtp.update({
+      where: { id: createdOtp.id },
+      data: { usedAt: new Date() },
+    });
+    if (err.status) throw err;
+    console.error('Send OTP email error:', err);
+    throw createHttpError(500, 'Không thể gửi email OTP. Vui lòng kiểm tra cấu hình SMTP.');
+  }
+
+  return {
+    sent: true,
+    message: 'Nếu email tồn tại trong hệ thống, mã OTP đã được gửi đến hộp thư của bạn.',
+  };
+}
+
+/**
+ * Kiểm tra tính hợp lệ của mã OTP đặt lại mật khẩu.
+ */
+async function validateOtpRecord(tx, email, otp) {
+  const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  const normalizedOtp = typeof otp === 'string' ? otp.trim() : '';
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    throw createHttpError(400, 'Địa chỉ email không hợp lệ.');
+  }
+  if (!/^\d{6}$/.test(normalizedOtp)) {
+    throw createHttpError(400, 'Mã OTP phải gồm đúng 6 chữ số.');
+  }
+
+  const record = await tx.passwordResetOtp.findFirst({
+    where: { email: normalizedEmail, usedAt: null },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  if (!record) {
+    throw createHttpError(400, 'Mã OTP không tồn tại hoặc đã được sử dụng.');
+  }
+
+  if (record.expiresAt.getTime() < Date.now()) {
+    throw createHttpError(400, 'Mã OTP đã hết hạn. Vui lòng yêu cầu mã mới.');
+  }
+
+  if (record.attempts >= OTP_MAX_ATTEMPTS) {
+    throw createHttpError(400, 'Bạn đã nhập sai OTP quá 5 lần. Vui lòng yêu cầu mã mới.');
+  }
+
+  if (hashOtpCode(normalizedOtp) !== record.otpHash) {
+    await tx.passwordResetOtp.update({
+      where: { id: record.id },
+      data: { attempts: { increment: 1 } },
+    });
+    throw createHttpError(400, 'Mã OTP không chính xác.');
+  }
+
+  return { record, normalizedEmail };
+}
+
+async function verifyResetOtp({ email, otp }) {
+  await prisma.$transaction(async (tx) => {
+    await validateOtpRecord(tx, email, otp);
+  });
+  return { message: 'Mã OTP hợp lệ.' };
+}
+
+/**
+ * Đặt lại mật khẩu mới sau khi xác minh OTP thành công.
+ */
+async function resetPasswordWithOtp({ email, otp, newPassword }) {
+  const passwordError = validatePasswordStrength(newPassword);
+  if (passwordError) {
+    throw createHttpError(400, passwordError);
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+
+  await prisma.$transaction(async (tx) => {
+    const { record, normalizedEmail } = await validateOtpRecord(tx, email, otp);
+
+    const user = await tx.user.findUnique({
+      where: { email: normalizedEmail },
+      select: { id: true },
+    });
+    if (!user) {
+      throw createHttpError(404, 'Không tìm thấy tài khoản tương ứng.');
+    }
+
+    await tx.user.update({
+      where: { id: user.id },
+      data: { passwordHash },
+    });
+
+    await tx.passwordResetOtp.update({
+      where: { id: record.id },
+      data: { usedAt: new Date() },
+    });
+  });
+
+  return {
+    message: 'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.',
+  };
+}
+
 module.exports = {
   registerStudent,
   loginWithCredentials,
   getGoogleAuthUrl,
   loginWithGoogleCode,
   getCurrentUser,
+  requestPasswordResetOtp,
+  verifyResetOtp,
+  resetPasswordWithOtp,
   validatePasswordStrength,
 };

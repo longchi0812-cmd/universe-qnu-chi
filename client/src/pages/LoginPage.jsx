@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { getGoogleLoginUrl, loginStudent } from '../services/authService';
 
-export default function LoginPage({ onLoginSuccess, onSwitchToRegister, oauthError }) {
+export default function LoginPage({
+  onLoginSuccess,
+  onSwitchToRegister,
+  onSwitchToForgotPassword,
+  oauthError,
+}) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -106,6 +111,17 @@ export default function LoginPage({ onLoginSuccess, onSwitchToRegister, oauthErr
               autoComplete="current-password"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             />
+            {onSwitchToForgotPassword && (
+              <div className="mt-1.5 text-right">
+                <button
+                  type="button"
+                  onClick={onSwitchToForgotPassword}
+                  className="text-xs font-medium text-blue-600 hover:text-blue-700"
+                >
+                  Quên mật khẩu?
+                </button>
+              </div>
+            )}
           </div>
 
           <button

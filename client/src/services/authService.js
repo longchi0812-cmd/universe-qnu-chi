@@ -20,3 +20,22 @@ export async function getCurrentUser() {
 export function getGoogleLoginUrl() {
   return `${API_BASE_URL}/auth/google`;
 }
+
+export async function requestPasswordOtp(email) {
+  const response = await api.post('/auth/forgot-password', { email });
+  return response.data;
+}
+
+export async function verifyResetOtp({ email, otp }) {
+  const response = await api.post('/auth/verify-otp', { email, otp });
+  return response.data;
+}
+
+export async function resetPasswordWithOtp({ email, otp, newPassword }) {
+  const response = await api.post('/auth/reset-password', {
+    email,
+    otp,
+    newPassword,
+  });
+  return response.data;
+}
