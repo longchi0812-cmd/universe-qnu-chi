@@ -32,7 +32,7 @@ function formatFullName(value) {
     .join(' ');
 }
 
-export default function RegisterPage() {
+export default function RegisterPage({ onSwitchToLogin }) {
   const [form, setForm] = useState(INITIAL_FORM);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -318,6 +318,19 @@ export default function RegisterPage() {
             {loading ? 'Đang tạo tài khoản...' : 'Đăng ký ngay'}
           </button>
         </form>
+
+        {onSwitchToLogin && (
+          <p className="mt-6 text-center text-sm text-slate-600">
+            Đã có tài khoản?{' '}
+            <button
+              type="button"
+              onClick={onSwitchToLogin}
+              className="font-semibold text-blue-600 hover:text-blue-700"
+            >
+              Đăng nhập ngay
+            </button>
+          </p>
+        )}
       </div>
     </div>
   );
