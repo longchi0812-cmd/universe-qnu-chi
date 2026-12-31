@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import DashboardPage from './pages/DashboardPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
@@ -8,7 +9,7 @@ import { getCurrentUser, TOKEN_STORAGE_KEY } from './services/authService';
 
 function App() {
   const [view, setView] = useState('login');
-  const [activeTab, setActiveTab] = useState('profile');
+  const [activeTab, setActiveTab] = useState('dashboard');
   const [user, setUser] = useState(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const [oauthError, setOauthError] = useState('');
@@ -70,7 +71,18 @@ function App() {
         <header className="bg-white border-b border-slate-200">
           <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
             <span className="font-bold text-blue-700 text-base">UniVerse QNU</span>
-            <nav className="flex items-center gap-2">
+            <nav className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab('dashboard')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  activeTab === 'dashboard'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Tổng quan học vụ
+              </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('profile')}
@@ -97,7 +109,9 @@ function App() {
           </div>
         </header>
 
-        {activeTab === 'reputation' ? (
+        {activeTab === 'dashboard' ? (
+          <DashboardPage user={user} />
+        ) : activeTab === 'reputation' ? (
           <ReputationPage />
         ) : (
           <ProfilePage

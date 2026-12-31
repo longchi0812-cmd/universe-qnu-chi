@@ -26,6 +26,7 @@ model User {
   ucBalance       Int       @default(250)
   reputationScore Float     @default(5.0)
   reputationCount Int       @default(0)
+  requiredCredits Int       @default(130)
   role            String    @default("STUDENT")
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -33,6 +34,7 @@ model User {
   checkIns        CampusCheckIn[]
   reviewsGiven    ReputationReview[] @relation("Reviewer")
   reviewsReceived ReputationReview[] @relation("TargetUser")
+  academicRecords AcademicRecord[]
 }
 
 model CampusCheckIn {
@@ -63,6 +65,33 @@ model ReputationReview {
 
   @@unique([reviewerId, targetUserId])
   @@index([targetUserId])
+}
+
+model AcademicRecord {
+  id            Int      @id @default(autoincrement())
+  userId        Int
+  courseCode    String
+  courseName    String
+  credits       Int
+  semester      String
+  isCurrentTerm Boolean  @default(false)
+  score10       Float?
+  score4        Float?
+  letterGrade   String?
+  status        String   @default("COMPLETED")
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isCurrentTerm])
+}
+
+model AcademicAnnouncement {
+  id          Int      @id @default(autoincrement())
+  title       String
+  summary     String
+  category    String   @default("Học vụ")
+  publishedAt DateTime @default(now())
 }
 
 model PasswordResetOtp {
