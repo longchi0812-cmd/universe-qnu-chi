@@ -9,7 +9,7 @@ datasource db {
 
 model User {
   id           Int      @id @default(autoincrement())
-  username     String   @unique
+  studentId    String   @unique
   email        String   @unique
   passwordHash String
   fullName     String

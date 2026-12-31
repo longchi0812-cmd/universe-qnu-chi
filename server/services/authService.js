@@ -39,21 +39,35 @@ function validatePasswordStrength(password) {
 /**
  * Đăng ký tài khoản sinh viên mới và cấp sẵn 250 xu UC khởi tạo.
  */
-async function registerStudent({ username, password, email, fullName, major }) {
-  const normalizedUsername = typeof username === 'string' ? username.trim() : '';
+async function registerStudent({ studentId, password, email, fullName, major }) {
+  const normalizedStudentId = typeof studentId === 'string' ? studentId.trim() : '';
   const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
-  const normalizedFullName = typeof fullName === 'string' ? fullName.trim() : '';
-  const normalizedMajor = typeof major === 'string' ? major.trim() : '';
+  const normalizedFullName =
+    typeof fullName === 'string' ? fullName.trim().replace(/\s+/g, ' ') : '';
+  const normalizedMajor =
+    typeof major === 'string' ? major.trim().replace(/\s+/g, ' ') : '';
 
-  if (!normalizedUsername || !password || !normalizedEmail || !normalizedFullName || !normalizedMajor) {
-    throw createHttpError(400, 'Vui lòng nhập đầy đủ tên đăng nhập, mật khẩu, email, họ tên và ngành học.');
+  if (!normalizedStudentId || !password || !normalizedEmail || !normalizedFullName || !normalizedMajor) {
+    throw createHttpError(400, 'Vui lòng nhập đầy đủ mã sinh viên, mật khẩu, email, họ tên và ngành học.');
   }
 
-  if (!/^[a-zA-Z0-9_.]{3,30}$/.test(normalizedUsername)) {
-    throw createHttpError(
-      400,
-      'Tên đăng nhập phải dài từ 3 đến 30 ký tự và chỉ gồm chữ cái, số, dấu gạch dưới (_) hoặc dấu chấm (.).'
-    );
+  if (!/^\d{10}$/.test(normalizedStudentId)) {
+    throw createHttpError(400, 'Mã sinh viên phải gồm đúng 10 chữ số.');
+  }
+
+  if (!/^\p{L}+(?:\s+\p{L}+)*$/u.test(normalizedFullName)) {
+    throw createHttpError(400, 'Họ và tên chỉ được chứa chữ cái và khoảng trắng.');
+  }
+
+  if (!/^\p{L}+(?:\s+\p{L}+)*$/u.test(normalizedMajor)) {
+    throw createHttpError(400, 'Ngành học chỉ được chứa chữ cái và khoảng trắng.');
+  }
+
+  const isTitleCase = normalizedFullName
+    .split(' ')
+    .every((word) => /^\p{Lu}/u.test(word));
+  if (!isTitleCase) {
+    throw createHttpError(400, 'Họ và tên phải viết hoa chữ cái đầu mỗi từ (vd: Nguyễn Văn An).');
   }
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
@@ -68,12 +82,12 @@ async function registerStudent({ username, password, email, fullName, major }) {
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
 
   const createdUser = await prisma.$transaction(async (tx) => {
-    const existingUsername = await tx.user.findUnique({
-      where: { username: normalizedUsername },
+    const existingStudentId = await tx.user.findUnique({
+      where: { studentId: normalizedStudentId },
       select: { id: true },
     });
-    if (existingUsername) {
-      throw createHttpError(409, 'Tên đăng nhập đã tồn tại trong hệ thống.');
+    if (existingStudentId) {
+      throw createHttpError(409, 'Mã sinh viên đã tồn tại trong hệ thống.');
     }
 
     const existingEmail = await tx.user.findUnique({
@@ -86,7 +100,7 @@ async function registerStudent({ username, password, email, fullName, major }) {
 
     return tx.user.create({
       data: {
-        username: normalizedUsername,
+        studentId: normalizedStudentId,
         email: normalizedEmail,
         passwordHash,
         fullName: normalizedFullName,
@@ -95,7 +109,7 @@ async function registerStudent({ username, password, email, fullName, major }) {
       },
       select: {
         id: true,
-        username: true,
+        studentId: true,
         email: true,
         fullName: true,
         major: true,

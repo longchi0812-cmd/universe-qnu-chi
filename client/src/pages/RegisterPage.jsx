@@ -10,13 +10,27 @@ const PASSWORD_RULES = [
 ];
 
 const INITIAL_FORM = {
-  username: '',
+  studentId: '',
   email: '',
   fullName: '',
   major: '',
   password: '',
   confirmPassword: '',
 };
+
+function formatFullName(value) {
+  return value
+    .trim()
+    .replace(/\s+/g, ' ')
+    .split(' ')
+    .filter(Boolean)
+    .map(
+      (word) =>
+        word.charAt(0).toLocaleUpperCase('vi-VN') +
+        word.slice(1).toLocaleLowerCase('vi-VN')
+    )
+    .join(' ');
+}
 
 export default function RegisterPage() {
   const [form, setForm] = useState(INITIAL_FORM);
@@ -44,8 +58,21 @@ export default function RegisterPage() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    let nextValue = value;
+
+    if (name === 'studentId') {
+      nextValue = value.replace(/\D/g, '').slice(0, 10);
+    } else if (name === 'fullName' || name === 'major') {
+      nextValue = value.replace(/[^\p{L}\s]/gu, '');
+    }
+
+    setForm((prev) => ({ ...prev, [name]: nextValue }));
     if (error) setError('');
+  };
+
+  const handleFullNameBlur = () => {
+    if (!form.fullName.trim()) return;
+    setForm((prev) => ({ ...prev, fullName: formatFullName(prev.fullName) }));
   };
 
   const handleSubmit = async (e) => {
@@ -53,14 +80,32 @@ export default function RegisterPage() {
     setError('');
     setRegisteredUser(null);
 
+    const formattedFullName = formatFullName(form.fullName);
+    const normalizedMajor = form.major.trim().replace(/\s+/g, ' ');
+
     if (
-      !form.username.trim() ||
+      !form.studentId.trim() ||
       !form.email.trim() ||
-      !form.fullName.trim() ||
-      !form.major.trim() ||
+      !formattedFullName ||
+      !normalizedMajor ||
       !form.password
     ) {
       setError('Vui lòng điền đầy đủ tất cả thông tin bắt buộc.');
+      return;
+    }
+
+    if (!/^\d{10}$/.test(form.studentId.trim())) {
+      setError('Mã sinh viên phải gồm đúng 10 chữ số.');
+      return;
+    }
+
+    if (!/^\p{L}+(?:\s+\p{L}+)*$/u.test(formattedFullName)) {
+      setError('Họ và tên chỉ được chứa chữ cái và khoảng trắng.');
+      return;
+    }
+
+    if (!/^\p{L}+(?:\s+\p{L}+)*$/u.test(normalizedMajor)) {
+      setError('Ngành học chỉ được chứa chữ cái và khoảng trắng.');
       return;
     }
 
@@ -77,9 +122,9 @@ export default function RegisterPage() {
     setLoading(true);
     try {
       const data = await registerStudent({
-        username: form.username.trim(),
+        studentId: form.studentId.trim(),
         email: form.email.trim(),
-        fullName: form.fullName.trim(),
+        fullName: formattedFullName,
         major: form.major.trim(),
         password: form.password,
       });
@@ -125,7 +170,7 @@ export default function RegisterPage() {
             <p className="font-semibold">Đăng ký tài khoản thành công!</p>
             <ul className="mt-2 space-y-1 text-emerald-700">
               <li>Họ tên: <strong>{registeredUser.fullName}</strong></li>
-              <li>Tên đăng nhập: <strong>{registeredUser.username}</strong></li>
+              <li>Mã sinh viên: <strong>{registeredUser.studentId}</strong></li>
               <li>Ngành học: <strong>{registeredUser.major}</strong></li>
               <li>Số dư ví: <strong>{registeredUser.ucBalance} xu UC</strong></li>
             </ul>
@@ -135,16 +180,18 @@ export default function RegisterPage() {
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="username" className="block text-sm font-medium text-slate-700 mb-1">
-                Tên đăng nhập <span className="text-red-500">*</span>
+              <label htmlFor="studentId" className="block text-sm font-medium text-slate-700 mb-1">
+                Mã sinh viên <span className="text-red-500">*</span>
               </label>
               <input
-                id="username"
-                name="username"
+                id="studentId"
+                name="studentId"
                 type="text"
-                value={form.username}
+                inputMode="numeric"
+                maxLength={10}
+                value={form.studentId}
                 onChange={handleChange}
-                placeholder="vd: sv_qnu_01"
+                placeholder="vd: 4551050001"
                 autoComplete="username"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               />
@@ -177,6 +224,7 @@ export default function RegisterPage() {
               type="text"
               value={form.fullName}
               onChange={handleChange}
+              onBlur={handleFullNameBlur}
               placeholder="vd: Nguyễn Văn An"
               autoComplete="name"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
