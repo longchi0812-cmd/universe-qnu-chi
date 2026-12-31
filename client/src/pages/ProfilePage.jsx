@@ -197,7 +197,7 @@ export default function ProfilePage({ initialUser, onUserUpdated, onLogout }) {
             <button
               type="button"
               onClick={() => coverInputRef.current?.click()}
-              className="absolute right-4 bottom-4 rounded-lg bg-slate-900/70 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-900/90 backdrop-blur"
+              className="absolute right-4 top-4 z-20 rounded-lg bg-slate-900/70 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-900/90 backdrop-blur cursor-pointer"
             >
               Đổi ảnh bìa
             </button>
