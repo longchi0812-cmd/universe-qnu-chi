@@ -24,9 +24,45 @@ model User {
   showHometown    Boolean   @default(true)
   showDateOfBirth Boolean   @default(true)
   ucBalance       Int       @default(250)
-  role         String   @default("STUDENT")
+  reputationScore Float     @default(5.0)
+  reputationCount Int       @default(0)
+  role            String    @default("STUDENT")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  checkIns        CampusCheckIn[]
+  reviewsGiven    ReputationReview[] @relation("Reviewer")
+  reviewsReceived ReputationReview[] @relation("TargetUser")
+}
+
+model CampusCheckIn {
+  id             Int      @id @default(autoincrement())
+  userId         Int
+  latitude       Float
+  longitude      Float
+  distanceMeters Int
+  note           String?
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model ReputationReview {
+  id           Int      @id @default(autoincrement())
+  reviewerId   Int
+  targetUserId Int
+  rating       Int
+  comment      String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  reviewer   User @relation("Reviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
+  targetUser User @relation("TargetUser", fields: [targetUserId], references: [id], onDelete: Cascade)
+
+  @@unique([reviewerId, targetUserId])
+  @@index([targetUserId])
 }
 
 model PasswordResetOtp {
