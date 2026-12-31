@@ -28,7 +28,7 @@ function formatFullName(value) {
     .join(' ');
 }
 
-export default function ProfilePage({ initialUser, onUserUpdated, onLogout }) {
+export default function ProfilePage({ initialUser, onUserUpdated }) {
   const [profile, setProfile] = useState(initialUser);
   const [form, setForm] = useState({
     fullName: initialUser?.fullName || '',
@@ -246,14 +246,6 @@ export default function ProfilePage({ initialUser, onUserUpdated, onLogout }) {
                   </p>
                 </div>
               </div>
-
-              <button
-                type="button"
-                onClick={onLogout}
-                className="self-start sm:self-auto rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Đăng xuất
-              </button>
             </div>
           </div>
         </div>
