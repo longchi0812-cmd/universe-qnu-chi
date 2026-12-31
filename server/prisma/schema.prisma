@@ -12,11 +12,18 @@ model User {
   studentId    String?  @unique
   email        String   @unique
   passwordHash String?
-  googleId     String?  @unique
-  avatarUrl    String?
-  fullName     String
-  major        String?
-  ucBalance    Int      @default(250)
+  googleId        String?   @unique
+  avatarUrl       String?
+  coverUrl        String?
+  fullName        String
+  major           String?
+  hometown        String?
+  dateOfBirth     DateTime?
+  gender          String?
+  showEmail       Boolean   @default(true)
+  showHometown    Boolean   @default(true)
+  showDateOfBirth Boolean   @default(true)
+  ucBalance       Int       @default(250)
   role         String   @default("STUDENT")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
