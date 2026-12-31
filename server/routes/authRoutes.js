@@ -1,7 +1,18 @@
 const express = require('express');
-const { registerStudent } = require('../services/authService');
+const {
+  registerStudent,
+  loginWithCredentials,
+  getGoogleAuthUrl,
+  loginWithGoogleCode,
+  getCurrentUser,
+} = require('../services/authService');
+const { requireAuth } = require('../middleware/authMiddleware');
 
 const router = express.Router();
+
+function getClientUrl() {
+  return process.env.CLIENT_URL || 'http://localhost:5173';
+}
 
 router.post('/register', async (req, res) => {
   try {
@@ -21,6 +32,71 @@ router.post('/register', async (req, res) => {
     }
     console.error('Register error:', error);
     return res.status(500).json({ message: 'Đã xảy ra lỗi hệ thống khi đăng ký tài khoản.' });
+  }
+});
+
+router.post('/login', async (req, res) => {
+  try {
+    const { identifier, password } = req.body || {};
+    const result = await loginWithCredentials({ identifier, password });
+
+    return res.status(200).json({
+      message: 'Đăng nhập thành công.',
+      ...result,
+    });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error('Login error:', error);
+    return res.status(500).json({ message: 'Đã xảy ra lỗi hệ thống khi đăng nhập.' });
+  }
+});
+
+router.get('/google', (req, res) => {
+  try {
+    const authUrl = getGoogleAuthUrl();
+    return res.redirect(authUrl);
+  } catch (error) {
+    const params = new URLSearchParams({
+      error: error.message || 'Không thể khởi tạo đăng nhập Google.',
+    });
+    return res.redirect(`${getClientUrl()}/?${params.toString()}`);
+  }
+});
+
+router.get('/google/callback', async (req, res) => {
+  const clientUrl = getClientUrl();
+  try {
+    if (req.query.error) {
+      const params = new URLSearchParams({
+        error: 'Bạn đã hủy đăng nhập bằng Google.',
+      });
+      return res.redirect(`${clientUrl}/?${params.toString()}`);
+    }
+
+    const { token } = await loginWithGoogleCode(req.query.code);
+    const params = new URLSearchParams({ token });
+    return res.redirect(`${clientUrl}/?${params.toString()}`);
+  } catch (error) {
+    console.error('Google OAuth callback error:', error);
+    const params = new URLSearchParams({
+      error: error.message || 'Đăng nhập bằng Google thất bại.',
+    });
+    return res.redirect(`${clientUrl}/?${params.toString()}`);
+  }
+});
+
+router.get('/me', requireAuth, async (req, res) => {
+  try {
+    const user = await getCurrentUser(req.user.sub);
+    return res.status(200).json({ user });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error('Get current user error:', error);
+    return res.status(500).json({ message: 'Không thể tải thông tin tài khoản.' });
   }
 });
 
