@@ -6,3 +6,16 @@ datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
 }
+
+model User {
+  id           Int      @id @default(autoincrement())
+  studentId    String   @unique
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  major        String
+  ucBalance    Int      @default(250)
+  role         String   @default("STUDENT")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
