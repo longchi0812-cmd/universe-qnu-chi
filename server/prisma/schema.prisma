@@ -46,8 +46,10 @@ model User {
   postReactions   PostReaction[]
   postComments    PostComment[]
   commentLikes    CommentLike[]
-  hiddenPosts     HiddenPost[]
-  postReports     PostReport[]
+  hiddenPosts            HiddenPost[]
+  postReports            PostReport[]
+  sentFriendRequests     FriendRequest[] @relation("FriendRequester")
+  receivedFriendRequests FriendRequest[] @relation("FriendReceiver")
 }
 
 model CampusCheckIn {
@@ -355,4 +357,19 @@ model PostReport {
   reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
 
   @@unique([postId, reporterId])
+}
+
+model FriendRequest {
+  id          Int      @id @default(autoincrement())
+  requesterId Int
+  receiverId  Int
+  status      String   @default("PENDING")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  requester User @relation("FriendRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  receiver  User @relation("FriendReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, receiverId])
+  @@index([receiverId, status])
 }
