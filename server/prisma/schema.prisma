@@ -39,6 +39,8 @@ model User {
   examSchedules   ExamSchedule[]
   conductRecords  ConductRecord[]
   enrollments     CourseEnrollment[]
+  tuitionInvoices TuitionInvoice[]
+  ucLedgers       UcLedger[]
 }
 
 model CampusCheckIn {
@@ -210,4 +212,37 @@ model CourseEnrollment {
 
   @@unique([userId, classId])
   @@index([userId])
+}
+
+model TuitionInvoice {
+  id            Int      @id @default(autoincrement())
+  userId        Int
+  semester      String
+  description   String
+  totalAmountVnd Int
+  paidAmountVnd Int      @default(0)
+  status        String   @default("UNPAID")
+  dueDate       DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, semester])
+  @@index([userId, status])
+}
+
+model UcLedger {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  amountUc     Int
+  balanceAfter Int
+  type         String
+  description  String
+  referenceId  Int?
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
