@@ -4,6 +4,7 @@ import CurriculumPage from './pages/CurriculumPage';
 import DashboardPage from './pages/DashboardPage';
 import DocumentsPage from './pages/DocumentsPage';
 import EnrollmentPage from './pages/EnrollmentPage';
+import FeedPage from './pages/FeedPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import GradesPage from './pages/GradesPage';
 import LoginPage from './pages/LoginPage';
@@ -169,6 +170,17 @@ function App() {
               </button>
               <button
                 type="button"
+                onClick={() => setActiveTab('feed')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  activeTab === 'feed'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Bảng tin
+              </button>
+              <button
+                type="button"
                 onClick={() => setActiveTab('profile')}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                   activeTab === 'profile'
@@ -220,6 +232,8 @@ function App() {
           />
         ) : activeTab === 'documents' ? (
           <DocumentsPage user={user} />
+        ) : activeTab === 'feed' ? (
+          <FeedPage user={user} />
         ) : activeTab === 'reputation' ? (
           <ReputationPage />
         ) : (
