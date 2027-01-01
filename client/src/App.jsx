@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import CarpoolPage from './pages/CarpoolPage';
 import ChatPage from './pages/ChatPage';
 import ConductPage from './pages/ConductPage';
 import CurriculumPage from './pages/CurriculumPage';
@@ -297,6 +298,17 @@ function App() {
               >
                 Chợ đồ cũ
               </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('carpool')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  activeTab === 'carpool'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Đi chung xe
+              </button>
               <div className="relative">
                 <button
                   type="button"
@@ -417,6 +429,13 @@ function App() {
           />
         ) : activeTab === 'secondhand' ? (
           <SecondhandPage
+            user={user}
+            onBalanceUpdated={(newBalance) =>
+              setUser((prev) => (prev ? { ...prev, ucBalance: newBalance } : prev))
+            }
+          />
+        ) : activeTab === 'carpool' ? (
+          <CarpoolPage
             user={user}
             onBalanceUpdated={(newBalance) =>
               setUser((prev) => (prev ? { ...prev, ucBalance: newBalance } : prev))
