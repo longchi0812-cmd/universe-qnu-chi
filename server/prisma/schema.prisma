@@ -41,6 +41,7 @@ model User {
   enrollments     CourseEnrollment[]
   tuitionInvoices TuitionInvoice[]
   ucLedgers       UcLedger[]
+  sharedDocuments SharedDocument[]
 }
 
 model CampusCheckIn {
@@ -245,4 +246,21 @@ model UcLedger {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+model SharedDocument {
+  id          Int      @id @default(autoincrement())
+  authorId    Int
+  title       String
+  courseCode  String
+  subjectName String
+  category    String
+  fileUrl     String
+  description String?
+  createdAt   DateTime @default(now())
+
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([courseCode])
+  @@index([category])
 }
