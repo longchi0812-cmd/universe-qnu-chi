@@ -50,6 +50,10 @@ model User {
   postReports            PostReport[]
   sentFriendRequests     FriendRequest[] @relation("FriendRequester")
   receivedFriendRequests FriendRequest[] @relation("FriendReceiver")
+  sentMessages           DirectMessage[] @relation("MessageSender")
+  receivedMessages       DirectMessage[] @relation("MessageReceiver")
+  messageReactions       MessageReaction[]
+  notifications          Notification[]
 }
 
 model CampusCheckIn {
@@ -372,4 +376,49 @@ model FriendRequest {
 
   @@unique([requesterId, receiverId])
   @@index([receiverId, status])
+}
+
+model DirectMessage {
+  id            Int      @id @default(autoincrement())
+  senderId      Int
+  receiverId    Int
+  content       String
+  imageUrl      String?
+  marketContext String?
+  isRead        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  sender    User              @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver  User              @relation("MessageReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  reactions MessageReaction[]
+
+  @@index([senderId, receiverId, createdAt])
+}
+
+model MessageReaction {
+  id        Int      @id @default(autoincrement())
+  messageId Int
+  userId    Int
+  type      String
+  createdAt DateTime @default(now())
+
+  message DirectMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  title     String
+  body      String
+  type      String   @default("CHAT")
+  isRead    Boolean  @default(false)
+  linkTab   String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import ChatPage from './pages/ChatPage';
 import ConductPage from './pages/ConductPage';
 import CurriculumPage from './pages/CurriculumPage';
 import DashboardPage from './pages/DashboardPage';
@@ -15,6 +16,11 @@ import ReputationPage from './pages/ReputationPage';
 import SchedulePage from './pages/SchedulePage';
 import TuitionPage from './pages/TuitionPage';
 import { getCurrentUser, TOKEN_STORAGE_KEY } from './services/authService';
+import {
+  createChatSocket,
+  fetchNotifications,
+  markAllNotificationsRead,
+} from './services/chatService';
 
 function App() {
   const [view, setView] = useState('login');
@@ -22,6 +28,13 @@ function App() {
   const [user, setUser] = useState(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const [oauthError, setOauthError] = useState('');
+
+  const [socket, setSocket] = useState(null);
+  const [onlineUserIds, setOnlineUserIds] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
+  const [showNotifMenu, setShowNotifMenu] = useState(false);
+  const [toastNotif, setToastNotif] = useState(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -58,6 +71,52 @@ function App() {
     localStorage.setItem(TOKEN_STORAGE_KEY, token);
     setOauthError('');
     setUser(loggedInUser);
+  };
+
+  useEffect(() => {
+    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (!user || !token) {
+      setSocket(null);
+      return undefined;
+    }
+
+    fetchNotifications()
+      .then((data) => {
+        setNotifications(data.notifications || []);
+        setUnreadNotifCount(data.unreadCount || 0);
+      })
+      .catch(() => {});
+
+    const s = createChatSocket(token);
+    setSocket(s);
+
+    s.on('presence:update', ({ onlineUserIds: ids }) => {
+      setOnlineUserIds(ids || []);
+    });
+
+    s.on('notification:new', ({ notification }) => {
+      setNotifications((prev) => [notification, ...prev].slice(0, 25));
+      setUnreadNotifCount((prev) => prev + 1);
+      setToastNotif(notification);
+      setTimeout(() => {
+        setToastNotif((curr) => (curr?.id === notification.id ? null : curr));
+      }, 4500);
+    });
+
+    return () => {
+      s.disconnect();
+      setSocket(null);
+    };
+  }, [user?.id]);
+
+  const handleOpenNotifications = async () => {
+    const nextOpen = !showNotifMenu;
+    setShowNotifMenu(nextOpen);
+    if (nextOpen && unreadNotifCount > 0) {
+      setUnreadNotifCount(0);
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      await markAllNotificationsRead().catch(() => {});
+    }
   };
 
   const handleLogout = () => {
@@ -193,6 +252,55 @@ function App() {
               </button>
               <button
                 type="button"
+                onClick={() => setActiveTab('chat')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  activeTab === 'chat'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Nhắn tin
+              </button>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={handleOpenNotifications}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  Thông báo {unreadNotifCount > 0 ? `(${unreadNotifCount})` : ''}
+                </button>
+                {showNotifMenu && (
+                  <div className="absolute right-0 mt-2 w-72 rounded-xl border border-slate-200 bg-white shadow-lg z-50 overflow-hidden">
+                    <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-800">
+                      Thông báo tức thì
+                    </div>
+                    <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                      {notifications.length === 0 ? (
+                        <p className="p-4 text-xs text-slate-500 text-center">
+                          Chưa có thông báo nào.
+                        </p>
+                      ) : (
+                        notifications.map((n) => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => {
+                              setShowNotifMenu(false);
+                              if (n.linkTab) setActiveTab(n.linkTab);
+                            }}
+                            className="w-full text-left px-3.5 py-2.5 hover:bg-slate-50"
+                          >
+                            <p className="text-xs font-bold text-slate-900">{n.title}</p>
+                            <p className="text-xs text-slate-600 line-clamp-2">{n.body}</p>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
                 onClick={() => setActiveTab('profile')}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                   activeTab === 'profile'
@@ -224,6 +332,13 @@ function App() {
           </div>
         </header>
 
+        {toastNotif && (
+          <div className="fixed bottom-4 right-4 z-50 max-w-xs rounded-xl border border-blue-200 bg-white p-3.5 shadow-lg">
+            <p className="text-xs font-bold text-blue-700">{toastNotif.title}</p>
+            <p className="text-xs text-slate-700 mt-0.5">{toastNotif.body}</p>
+          </div>
+        )}
+
         {activeTab === 'dashboard' ? (
           <DashboardPage user={user} />
         ) : activeTab === 'curriculum' ? (
@@ -248,6 +363,8 @@ function App() {
           <FeedPage user={user} />
         ) : activeTab === 'friends' ? (
           <FriendsPage />
+        ) : activeTab === 'chat' ? (
+          <ChatPage user={user} socket={socket} onlineUserIds={onlineUserIds} />
         ) : activeTab === 'reputation' ? (
           <ReputationPage />
         ) : (
