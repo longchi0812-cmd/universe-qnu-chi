@@ -37,6 +37,7 @@ model User {
   academicRecords AcademicRecord[]
   scheduleItems   ScheduleItem[]
   examSchedules   ExamSchedule[]
+  conductRecords  ConductRecord[]
 }
 
 model CampusCheckIn {
@@ -160,4 +161,20 @@ model ExamSchedule {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, examDate])
+}
+
+model ConductRecord {
+  id              Int      @id @default(autoincrement())
+  userId          Int
+  academicYear    String
+  semester        String
+  score           Int
+  classification  String
+  achievementNote String?
+  createdAt       DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, academicYear, semester])
+  @@index([userId, academicYear])
 }

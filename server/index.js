@@ -9,6 +9,7 @@ const academicRoutes = require('./routes/academicRoutes');
 const curriculumRoutes = require('./routes/curriculumRoutes');
 const scheduleRoutes = require('./routes/scheduleRoutes');
 const gradesRoutes = require('./routes/gradesRoutes');
+const conductRoutes = require('./routes/conductRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -24,6 +25,7 @@ app.use('/api/academic', academicRoutes);
 app.use('/api/curriculum', curriculumRoutes);
 app.use('/api/schedule', scheduleRoutes);
 app.use('/api/grades', gradesRoutes);
+app.use('/api/conduct', conductRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'UniVerse QNU Server is running' });
