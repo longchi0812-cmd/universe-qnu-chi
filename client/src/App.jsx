@@ -10,6 +10,7 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import FriendsPage from './pages/FriendsPage';
 import GradesPage from './pages/GradesPage';
 import LoginPage from './pages/LoginPage';
+import MarketPage from './pages/MarketPage';
 import ProfilePage from './pages/ProfilePage';
 import RegisterPage from './pages/RegisterPage';
 import ReputationPage from './pages/ReputationPage';
@@ -261,6 +262,17 @@ function App() {
               >
                 Nhắn tin
               </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('market')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  activeTab === 'market'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Chợ tài liệu
+              </button>
               <div className="relative">
                 <button
                   type="button"
@@ -365,6 +377,13 @@ function App() {
           <FriendsPage />
         ) : activeTab === 'chat' ? (
           <ChatPage user={user} socket={socket} onlineUserIds={onlineUserIds} />
+        ) : activeTab === 'market' ? (
+          <MarketPage
+            user={user}
+            onBalanceUpdated={(newBalance) =>
+              setUser((prev) => (prev ? { ...prev, ucBalance: newBalance } : prev))
+            }
+          />
         ) : activeTab === 'reputation' ? (
           <ReputationPage />
         ) : (

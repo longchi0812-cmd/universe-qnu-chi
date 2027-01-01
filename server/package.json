@@ -18,6 +18,7 @@
     "express": "^5.3.0",
     "multer": "^2.5.0",
     "nodemailer": "^11.4.1",
+    "pdf-lib": "^1.17.1",
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
