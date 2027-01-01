@@ -35,6 +35,8 @@ model User {
   reviewsGiven    ReputationReview[] @relation("Reviewer")
   reviewsReceived ReputationReview[] @relation("TargetUser")
   academicRecords AcademicRecord[]
+  scheduleItems   ScheduleItem[]
+  examSchedules   ExamSchedule[]
 }
 
 model CampusCheckIn {
@@ -119,4 +121,40 @@ model CurriculumCourse {
 
   @@unique([major, courseCode])
   @@index([major, semester])
+}
+
+model ScheduleItem {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  courseCode  String
+  courseName  String
+  room        String
+  lecturer    String?
+  dayOfWeek   Int
+  startPeriod Int
+  periodCount Int
+  color       String   @default("blue")
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, dayOfWeek])
+}
+
+model ExamSchedule {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  courseCode String
+  courseName String
+  examDate   DateTime
+  startTime  String
+  room       String
+  examFormat String   @default("Tự luận")
+  seatNumber String?
+  note       String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, examDate])
 }
