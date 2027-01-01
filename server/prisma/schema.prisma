@@ -59,6 +59,9 @@ model User {
   marketSales            MarketOrder[]   @relation("MarketSeller")
   errandsRequested       ErrandOrder[]   @relation("ErrandRequester")
   errandsAccepted        ErrandOrder[]   @relation("ErrandRunner")
+  secondhandItems        SecondhandItem[] @relation("SecondhandSeller")
+  secondhandPurchases    SecondhandItem[] @relation("SecondhandBuyer")
+  tradeProposalsSent     TradeProposal[]
 }
 
 model CampusCheckIn {
@@ -491,4 +494,44 @@ model ErrandOrder {
   @@index([status, createdAt])
   @@index([requesterId])
   @@index([runnerId])
+}
+
+model SecondhandItem {
+  id          Int      @id @default(autoincrement())
+  sellerId    Int
+  buyerId     Int?
+  type        String   @default("SELL")
+  title       String
+  category    String
+  condition   String   @default("Còn tốt")
+  description String?
+  priceUc     Int      @default(0)
+  desiredItem String?
+  imageUrl    String?
+  status      String   @default("AVAILABLE")
+  createdAt   DateTime @default(now())
+
+  seller    User            @relation("SecondhandSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  buyer     User?           @relation("SecondhandBuyer", fields: [buyerId], references: [id], onDelete: SetNull)
+  proposals TradeProposal[]
+
+  @@index([type, status, createdAt])
+}
+
+model TradeProposal {
+  id               Int      @id @default(autoincrement())
+  itemId           Int
+  proposerId       Int
+  offeredItemTitle String
+  offeredNote      String?
+  cashTopUpUc      Int      @default(0)
+  status           String   @default("PENDING")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  item     SecondhandItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  proposer User           @relation(fields: [proposerId], references: [id], onDelete: Cascade)
+
+  @@index([itemId, status])
+  @@index([proposerId])
 }
