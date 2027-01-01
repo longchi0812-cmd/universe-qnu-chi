@@ -18,6 +18,7 @@ const postRoutes = require('./routes/postRoutes');
 const friendRoutes = require('./routes/friendRoutes');
 const chatRoutes = require('./routes/chatRoutes');
 const marketRoutes = require('./routes/marketRoutes');
+const errandRoutes = require('./routes/errandRoutes');
 const { initSocketServer } = require('./socket/socketServer');
 
 const app = express();
@@ -43,6 +44,7 @@ app.use('/api/posts', postRoutes);
 app.use('/api/friends', friendRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/market', marketRoutes);
+app.use('/api/errands', errandRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'UniVerse QNU Server is running' });
