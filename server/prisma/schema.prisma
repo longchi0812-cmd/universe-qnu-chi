@@ -42,6 +42,12 @@ model User {
   tuitionInvoices TuitionInvoice[]
   ucLedgers       UcLedger[]
   sharedDocuments SharedDocument[]
+  posts           Post[]
+  postReactions   PostReaction[]
+  postComments    PostComment[]
+  commentLikes    CommentLike[]
+  hiddenPosts     HiddenPost[]
+  postReports     PostReport[]
 }
 
 model CampusCheckIn {
@@ -263,4 +269,90 @@ model SharedDocument {
 
   @@index([courseCode])
   @@index([category])
+}
+
+model Post {
+  id        Int      @id @default(autoincrement())
+  authorId  Int
+  content   String
+  imageUrl  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  author    User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  reactions PostReaction[]
+  comments  PostComment[]
+  hiddenBy  HiddenPost[]
+  reports   PostReport[]
+
+  @@index([createdAt])
+}
+
+model PostReaction {
+  id        Int      @id @default(autoincrement())
+  postId    Int
+  userId    Int
+  type      String
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([postId])
+}
+
+model PostComment {
+  id        Int      @id @default(autoincrement())
+  postId    Int
+  authorId  Int
+  parentId  Int?
+  content   String
+  createdAt DateTime @default(now())
+
+  post    Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author  User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent  PostComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies PostComment[] @relation("CommentReplies")
+  likes   CommentLike[]
+
+  @@index([postId, createdAt])
+}
+
+model CommentLike {
+  id        Int      @id @default(autoincrement())
+  commentId Int
+  userId    Int
+  createdAt DateTime @default(now())
+
+  comment PostComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId])
+}
+
+model HiddenPost {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  postId    Int
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+}
+
+model PostReport {
+  id         Int      @id @default(autoincrement())
+  postId     Int
+  reporterId Int
+  reason     String
+  status     String   @default("PENDING")
+  createdAt  DateTime @default(now())
+
+  post     Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, reporterId])
 }
