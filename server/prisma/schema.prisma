@@ -105,3 +105,18 @@ model PasswordResetOtp {
 
   @@index([email])
 }
+
+model CurriculumCourse {
+  id             Int     @id @default(autoincrement())
+  major          String
+  semester       Int
+  courseCode     String
+  courseName     String
+  credits        Int
+  courseType     String
+  knowledgeBlock String
+  prerequisite   String?
+
+  @@unique([major, courseCode])
+  @@index([major, semester])
+}
