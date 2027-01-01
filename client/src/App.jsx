@@ -16,6 +16,7 @@ import ProfilePage from './pages/ProfilePage';
 import RegisterPage from './pages/RegisterPage';
 import ReputationPage from './pages/ReputationPage';
 import SchedulePage from './pages/SchedulePage';
+import SecondhandPage from './pages/SecondhandPage';
 import TuitionPage from './pages/TuitionPage';
 import { getCurrentUser, TOKEN_STORAGE_KEY } from './services/authService';
 import {
@@ -285,6 +286,17 @@ function App() {
               >
                 Nhờ đi hộ
               </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('secondhand')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  activeTab === 'secondhand'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Chợ đồ cũ
+              </button>
               <div className="relative">
                 <button
                   type="button"
@@ -398,6 +410,13 @@ function App() {
           />
         ) : activeTab === 'errands' ? (
           <ErrandsPage
+            user={user}
+            onBalanceUpdated={(newBalance) =>
+              setUser((prev) => (prev ? { ...prev, ucBalance: newBalance } : prev))
+            }
+          />
+        ) : activeTab === 'secondhand' ? (
+          <SecondhandPage
             user={user}
             onBalanceUpdated={(newBalance) =>
               setUser((prev) => (prev ? { ...prev, ucBalance: newBalance } : prev))
