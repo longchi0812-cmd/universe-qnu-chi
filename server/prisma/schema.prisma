@@ -70,18 +70,21 @@ model ReputationReview {
 }
 
 model AcademicRecord {
-  id            Int      @id @default(autoincrement())
-  userId        Int
-  courseCode    String
-  courseName    String
-  credits       Int
-  semester      String
-  isCurrentTerm Boolean  @default(false)
-  score10       Float?
-  score4        Float?
-  letterGrade   String?
-  status        String   @default("COMPLETED")
-  createdAt     DateTime @default(now())
+  id              Int      @id @default(autoincrement())
+  userId          Int
+  courseCode      String
+  courseName      String
+  credits         Int
+  semester        String
+  isCurrentTerm   Boolean  @default(false)
+  attendanceScore Float?
+  midtermScore    Float?
+  finalScore      Float?
+  score10         Float?
+  score4          Float?
+  letterGrade     String?
+  status          String   @default("COMPLETED")
+  createdAt       DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
