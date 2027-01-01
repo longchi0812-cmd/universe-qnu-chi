@@ -10,6 +10,7 @@ import ProfilePage from './pages/ProfilePage';
 import RegisterPage from './pages/RegisterPage';
 import ReputationPage from './pages/ReputationPage';
 import SchedulePage from './pages/SchedulePage';
+import TuitionPage from './pages/TuitionPage';
 import { getCurrentUser, TOKEN_STORAGE_KEY } from './services/authService';
 
 function App() {
@@ -145,6 +146,17 @@ function App() {
               </button>
               <button
                 type="button"
+                onClick={() => setActiveTab('tuition')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  activeTab === 'tuition'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Học phí &amp; Ví UC
+              </button>
+              <button
+                type="button"
                 onClick={() => setActiveTab('profile')}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                   activeTab === 'profile'
@@ -188,6 +200,12 @@ function App() {
           <GradesPage />
         ) : activeTab === 'conduct' ? (
           <ConductPage />
+        ) : activeTab === 'tuition' ? (
+          <TuitionPage
+            onBalanceUpdated={(newBalance) =>
+              setUser((prev) => (prev ? { ...prev, ucBalance: newBalance } : prev))
+            }
+          />
         ) : activeTab === 'reputation' ? (
           <ReputationPage />
         ) : (
