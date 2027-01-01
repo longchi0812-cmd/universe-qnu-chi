@@ -5,6 +5,7 @@ import CurriculumPage from './pages/CurriculumPage';
 import DashboardPage from './pages/DashboardPage';
 import DocumentsPage from './pages/DocumentsPage';
 import EnrollmentPage from './pages/EnrollmentPage';
+import ErrandsPage from './pages/ErrandsPage';
 import FeedPage from './pages/FeedPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import FriendsPage from './pages/FriendsPage';
@@ -273,6 +274,17 @@ function App() {
               >
                 Chợ tài liệu
               </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('errands')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  activeTab === 'errands'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Nhờ đi hộ
+              </button>
               <div className="relative">
                 <button
                   type="button"
@@ -379,6 +391,13 @@ function App() {
           <ChatPage user={user} socket={socket} onlineUserIds={onlineUserIds} />
         ) : activeTab === 'market' ? (
           <MarketPage
+            user={user}
+            onBalanceUpdated={(newBalance) =>
+              setUser((prev) => (prev ? { ...prev, ucBalance: newBalance } : prev))
+            }
+          />
+        ) : activeTab === 'errands' ? (
+          <ErrandsPage
             user={user}
             onBalanceUpdated={(newBalance) =>
               setUser((prev) => (prev ? { ...prev, ucBalance: newBalance } : prev))

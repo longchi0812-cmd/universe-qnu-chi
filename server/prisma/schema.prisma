@@ -57,6 +57,8 @@ model User {
   marketDocuments        MarketDocument[]
   marketPurchases        MarketOrder[]   @relation("MarketBuyer")
   marketSales            MarketOrder[]   @relation("MarketSeller")
+  errandsRequested       ErrandOrder[]   @relation("ErrandRequester")
+  errandsAccepted        ErrandOrder[]   @relation("ErrandRunner")
 }
 
 model CampusCheckIn {
@@ -463,4 +465,30 @@ model MarketOrder {
 
   @@index([buyerId, status])
   @@index([sellerId, status])
+}
+
+model ErrandOrder {
+  id                Int      @id @default(autoincrement())
+  requesterId       Int
+  runnerId          Int?
+  category          String
+  title             String
+  pickupLocation    String
+  dropoffLocation   String
+  description       String?
+  feeUc             Int
+  tipUc             Int      @default(0)
+  totalUc           Int
+  status            String   @default("OPEN")
+  cancelRequestedBy Int?
+  cancelReason      String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  requester User  @relation("ErrandRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  runner    User? @relation("ErrandRunner", fields: [runnerId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([requesterId])
+  @@index([runnerId])
 }
