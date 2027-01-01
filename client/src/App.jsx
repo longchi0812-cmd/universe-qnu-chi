@@ -6,6 +6,7 @@ import DocumentsPage from './pages/DocumentsPage';
 import EnrollmentPage from './pages/EnrollmentPage';
 import FeedPage from './pages/FeedPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import FriendsPage from './pages/FriendsPage';
 import GradesPage from './pages/GradesPage';
 import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
@@ -181,6 +182,17 @@ function App() {
               </button>
               <button
                 type="button"
+                onClick={() => setActiveTab('friends')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  activeTab === 'friends'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Bạn bè
+              </button>
+              <button
+                type="button"
                 onClick={() => setActiveTab('profile')}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                   activeTab === 'profile'
@@ -234,6 +246,8 @@ function App() {
           <DocumentsPage user={user} />
         ) : activeTab === 'feed' ? (
           <FeedPage user={user} />
+        ) : activeTab === 'friends' ? (
+          <FriendsPage />
         ) : activeTab === 'reputation' ? (
           <ReputationPage />
         ) : (
