@@ -6,6 +6,7 @@ import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
 import RegisterPage from './pages/RegisterPage';
 import ReputationPage from './pages/ReputationPage';
+import SchedulePage from './pages/SchedulePage';
 import { getCurrentUser, TOKEN_STORAGE_KEY } from './services/authService';
 
 function App() {
@@ -97,6 +98,17 @@ function App() {
               </button>
               <button
                 type="button"
+                onClick={() => setActiveTab('schedule')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  activeTab === 'schedule'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                TKB &amp; Lịch thi
+              </button>
+              <button
+                type="button"
                 onClick={() => setActiveTab('profile')}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                   activeTab === 'profile'
@@ -132,6 +144,8 @@ function App() {
           <DashboardPage user={user} />
         ) : activeTab === 'curriculum' ? (
           <CurriculumPage user={user} />
+        ) : activeTab === 'schedule' ? (
+          <SchedulePage />
         ) : activeTab === 'reputation' ? (
           <ReputationPage />
         ) : (
