@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import ConductPage from './pages/ConductPage';
 import CurriculumPage from './pages/CurriculumPage';
 import DashboardPage from './pages/DashboardPage';
+import EnrollmentPage from './pages/EnrollmentPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import GradesPage from './pages/GradesPage';
 import LoginPage from './pages/LoginPage';
@@ -111,6 +112,17 @@ function App() {
               </button>
               <button
                 type="button"
+                onClick={() => setActiveTab('enrollment')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  activeTab === 'enrollment'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Đăng ký học phần
+              </button>
+              <button
+                type="button"
                 onClick={() => setActiveTab('grades')}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                   activeTab === 'grades'
@@ -170,6 +182,8 @@ function App() {
           <CurriculumPage user={user} />
         ) : activeTab === 'schedule' ? (
           <SchedulePage />
+        ) : activeTab === 'enrollment' ? (
+          <EnrollmentPage />
         ) : activeTab === 'grades' ? (
           <GradesPage />
         ) : activeTab === 'conduct' ? (

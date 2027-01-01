@@ -38,6 +38,7 @@ model User {
   scheduleItems   ScheduleItem[]
   examSchedules   ExamSchedule[]
   conductRecords  ConductRecord[]
+  enrollments     CourseEnrollment[]
 }
 
 model CampusCheckIn {
@@ -177,4 +178,36 @@ model ConductRecord {
 
   @@unique([userId, academicYear, semester])
   @@index([userId, academicYear])
+}
+
+model CourseClass {
+  id            Int      @id @default(autoincrement())
+  classCode     String   @unique
+  courseCode    String
+  courseName    String
+  credits       Int
+  lecturer      String
+  room          String
+  dayOfWeek     Int
+  startPeriod   Int
+  periodCount   Int
+  maxSeats      Int
+  enrolledCount Int      @default(0)
+  color         String   @default("blue")
+  createdAt     DateTime @default(now())
+
+  enrollments CourseEnrollment[]
+}
+
+model CourseEnrollment {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  classId   Int
+  createdAt DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseClass CourseClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, classId])
+  @@index([userId])
 }
