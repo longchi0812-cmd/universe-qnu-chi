@@ -69,6 +69,9 @@ model User {
   aiMessages             AiChatMessage[]
   classroomAssignments   ClassroomAssignment[]
   syncLogs               SyncLog[]
+  quizDecks              QuizDeck[]
+  quizPurchases          QuizPurchase[]
+  quizAttempts           QuizAttempt[]
 }
 
 model AiChatSession {
@@ -644,4 +647,69 @@ model SyncLog {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+model QuizDeck {
+  id          Int      @id @default(autoincrement())
+  authorId    Int
+  title       String
+  subject     String
+  description String?
+  priceUc     Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  author    User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  questions QuizQuestion[]
+  purchases QuizPurchase[]
+  attempts  QuizAttempt[]
+
+  @@index([authorId])
+  @@index([subject])
+}
+
+model QuizQuestion {
+  id            Int     @id @default(autoincrement())
+  deckId        Int
+  content       String
+  optionA       String
+  optionB       String
+  optionC       String
+  optionD       String
+  correctOption String
+  explanation   String?
+
+  deck QuizDeck @relation(fields: [deckId], references: [id], onDelete: Cascade)
+
+  @@index([deckId])
+}
+
+model QuizPurchase {
+  id        Int      @id @default(autoincrement())
+  deckId    Int
+  buyerId   Int
+  priceUc   Int
+  createdAt DateTime @default(now())
+
+  deck  QuizDeck @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  buyer User     @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+
+  @@unique([deckId, buyerId])
+}
+
+model QuizAttempt {
+  id              Int      @id @default(autoincrement())
+  deckId          Int
+  userId          Int
+  correctCount    Int
+  totalCount      Int
+  score10         Float
+  durationSeconds Int      @default(0)
+  answersJson     String
+  createdAt       DateTime @default(now())
+
+  deck QuizDeck @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([deckId])
 }

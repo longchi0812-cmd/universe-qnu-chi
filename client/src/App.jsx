@@ -15,6 +15,7 @@ import GradesPage from './pages/GradesPage';
 import LoginPage from './pages/LoginPage';
 import MarketPage from './pages/MarketPage';
 import ProfilePage from './pages/ProfilePage';
+import QuizPage from './pages/QuizPage';
 import RegisterPage from './pages/RegisterPage';
 import ReputationPage from './pages/ReputationPage';
 import SchedulePage from './pages/SchedulePage';
@@ -345,6 +346,17 @@ function App() {
               >
                 Đồng bộ QNU &amp; Classroom
               </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('quiz')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  activeTab === 'quiz'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Ngân hàng Quiz
+              </button>
               <div className="relative">
                 <button
                   type="button"
@@ -487,6 +499,12 @@ function App() {
           <AiTutorPage />
         ) : activeTab === 'sync' ? (
           <SyncPage />
+        ) : activeTab === 'quiz' ? (
+          <QuizPage
+            onBalanceUpdated={(newBalance) =>
+              setUser((prev) => (prev ? { ...prev, ucBalance: newBalance } : prev))
+            }
+          />
         ) : activeTab === 'reputation' ? (
           <ReputationPage />
         ) : (
