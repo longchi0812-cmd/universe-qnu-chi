@@ -21,3 +21,13 @@ export async function deleteUserAccount(userId) {
   const response = await api.delete(`/admin/users/${userId}`);
   return response.data;
 }
+
+export async function getAdminSchedule() {
+  const response = await api.get('/admin/schedule');
+  return response.data;
+}
+
+export async function autoScheduleClasses() {
+  const response = await api.post('/admin/schedule/auto');
+  return response.data;
+}
