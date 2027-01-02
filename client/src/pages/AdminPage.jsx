@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import AdminGradesImportTab from '../components/AdminGradesImportTab';
+import AdminModerationAuditTab from '../components/AdminModerationAuditTab';
 import {
   autoScheduleClasses,
   createUserByAdmin,
@@ -200,6 +201,21 @@ export default function AdminPage({ currentUser }) {
             }`}
           >
             Nhập điểm hàng loạt
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSubTab('moderation');
+              setError('');
+              setSuccess('');
+            }}
+            className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
+              subTab === 'moderation'
+                ? 'bg-purple-600 text-white'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            Kiểm duyệt &amp; Kiểm toán
           </button>
           {subTab === 'users' && (
             <button
@@ -641,6 +657,13 @@ export default function AdminPage({ currentUser }) {
 
       {subTab === 'grades' && (
         <AdminGradesImportTab
+          onNotifyError={(msg) => setError(msg)}
+          onNotifySuccess={(msg) => setSuccess(msg)}
+        />
+      )}
+
+      {subTab === 'moderation' && (
+        <AdminModerationAuditTab
           onNotifyError={(msg) => setError(msg)}
           onNotifySuccess={(msg) => setSuccess(msg)}
         />

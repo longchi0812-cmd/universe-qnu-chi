@@ -14,6 +14,14 @@ const {
   getAdminGradeRecords,
   importGradesBatch,
 } = require('../services/adminGradesService');
+const {
+  getModerationOverview,
+  resolvePostReport,
+  deleteViolatingPost,
+  deleteViolatingSecondhandItem,
+  broadcastNotification,
+  auditCryptoLedger,
+} = require('../services/adminModerationService');
 
 const router = express.Router();
 
@@ -125,6 +133,86 @@ router.post('/grades/import', async (req, res) => {
     }
     console.error('Import grades error:', error);
     return res.status(500).json({ message: 'Không thể import danh sách điểm.' });
+  }
+});
+
+router.get('/moderation', async (req, res) => {
+  try {
+    const data = await getModerationOverview();
+    return res.status(200).json(data);
+  } catch (error) {
+    console.error('Get moderation overview error:', error);
+    return res.status(500).json({ message: 'Không thể tải dữ liệu kiểm duyệt.' });
+  }
+});
+
+router.patch('/moderation/reports/:id', async (req, res) => {
+  try {
+    const result = await resolvePostReport(req.params.id, req.body || {});
+    return res.status(200).json({
+      message: result.deletedPost
+        ? 'Đã xử lý báo cáo (RESOLVED) và xóa bài viết vi phạm.'
+        : `Đã cập nhật trạng thái báo cáo thành ${result.report.status}.`,
+      ...result,
+    });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error('Resolve post report error:', error);
+    return res.status(500).json({ message: 'Không thể xử lý báo cáo vi phạm.' });
+  }
+});
+
+router.delete('/moderation/posts/:id', async (req, res) => {
+  try {
+    await deleteViolatingPost(req.params.id);
+    return res.status(200).json({ message: 'Đã xóa bài viết vi phạm.' });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error('Delete violating post error:', error);
+    return res.status(500).json({ message: 'Không thể xóa bài viết.' });
+  }
+});
+
+router.delete('/moderation/secondhand/:id', async (req, res) => {
+  try {
+    await deleteViolatingSecondhandItem(req.params.id);
+    return res.status(200).json({ message: 'Đã xóa vật phẩm vi phạm.' });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error('Delete violating secondhand item error:', error);
+    return res.status(500).json({ message: 'Không thể xóa vật phẩm.' });
+  }
+});
+
+router.post('/notifications/broadcast', async (req, res) => {
+  try {
+    const result = await broadcastNotification(req.body || {});
+    return res.status(201).json({
+      message: `Đã phát thông báo broadcast tới ${result.recipientCount} tài khoản.`,
+      ...result,
+    });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error('Broadcast notification error:', error);
+    return res.status(500).json({ message: 'Không thể phát thông báo broadcast.' });
+  }
+});
+
+router.get('/ledger/audit', async (req, res) => {
+  try {
+    const data = await auditCryptoLedger();
+    return res.status(200).json(data);
+  } catch (error) {
+    console.error('Audit crypto ledger error:', error);
+    return res.status(500).json({ message: 'Không thể kiểm toán sổ cái Crypto Ledger.' });
   }
 });
 
