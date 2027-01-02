@@ -97,7 +97,17 @@ async function getScheduleOverview(userId) {
     }),
   ]);
 
-  return { scheduleItems, examSchedules };
+  const weekSet = new Set();
+  for (const item of scheduleItems) {
+    if (item.weekLabel) weekSet.add(item.weekLabel);
+  }
+  const weeks = Array.from(weekSet).sort((a, b) => {
+    const na = Number((a.match(/Tuần\s*(\d+)/i) || [])[1] || 999);
+    const nb = Number((b.match(/Tuần\s*(\d+)/i) || [])[1] || 999);
+    return na - nb;
+  });
+
+  return { scheduleItems, examSchedules, weeks };
 }
 
 async function addScheduleItem(userId, payload) {

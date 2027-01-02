@@ -190,6 +190,7 @@ model CurriculumCourse {
 model ScheduleItem {
   id          Int      @id @default(autoincrement())
   userId      Int
+  weekLabel   String?
   courseCode  String
   courseName  String
   room        String

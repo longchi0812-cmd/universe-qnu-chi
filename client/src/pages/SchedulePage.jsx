@@ -1,67 +1,33 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  addExamSchedule,
-  addScheduleItem,
   deleteExamSchedule,
   deleteScheduleItem,
   fetchScheduleOverview,
-  seedSampleSchedule,
 } from '../services/scheduleService';
 
 const DAYS = [
-  { value: 2, label: 'Thứ 2', short: 'T2' },
-  { value: 3, label: 'Thứ 3', short: 'T3' },
-  { value: 4, label: 'Thứ 4', short: 'T4' },
-  { value: 5, label: 'Thứ 5', short: 'T5' },
-  { value: 6, label: 'Thứ 6', short: 'T6' },
-  { value: 7, label: 'Thứ 7', short: 'T7' },
-  { value: 8, label: 'Chủ nhật', short: 'CN' },
+  { value: 2, label: 'Thứ 2' },
+  { value: 3, label: 'Thứ 3' },
+  { value: 4, label: 'Thứ 4' },
+  { value: 5, label: 'Thứ 5' },
+  { value: 6, label: 'Thứ 6' },
+  { value: 7, label: 'Thứ 7' },
+  { value: 8, label: 'Chủ nhật' },
 ];
 
-const PERIODS = [
-  { num: 1, time: '07:00' },
-  { num: 2, time: '07:50' },
-  { num: 3, time: '08:40' },
-  { num: 4, time: '09:40' },
-  { num: 5, time: '10:30' },
-  { num: 6, time: '11:20' },
-  { num: 7, time: '13:00' },
-  { num: 8, time: '13:50' },
-  { num: 9, time: '14:40' },
-  { num: 10, time: '15:40' },
-  { num: 11, time: '16:30' },
-  { num: 12, time: '17:20' },
+const SESSIONS = [
+  { key: 'morning', label: 'Sáng', minP: 1, maxP: 5 },
+  { key: 'afternoon', label: 'Chiều', minP: 6, maxP: 10 },
+  { key: 'evening', label: 'Tối', minP: 11, maxP: 12 },
 ];
 
 const COLOR_STYLES = {
-  blue: 'bg-blue-50 border-blue-200 text-blue-900',
-  emerald: 'bg-emerald-50 border-emerald-200 text-emerald-900',
-  amber: 'bg-amber-50 border-amber-200 text-amber-900',
-  purple: 'bg-purple-50 border-purple-200 text-purple-900',
-  rose: 'bg-rose-50 border-rose-200 text-rose-900',
-  cyan: 'bg-cyan-50 border-cyan-200 text-cyan-900',
-};
-
-const INITIAL_SCHEDULE_FORM = {
-  courseCode: '',
-  courseName: '',
-  room: '',
-  lecturer: '',
-  dayOfWeek: 2,
-  startPeriod: 1,
-  periodCount: 3,
-  color: 'blue',
-};
-
-const INITIAL_EXAM_FORM = {
-  courseCode: '',
-  courseName: '',
-  examDate: '',
-  startTime: '07:30',
-  room: '',
-  examFormat: 'Tự luận',
-  seatNumber: '',
-  note: '',
+  blue: 'bg-sky-50 border-sky-200 text-sky-950',
+  emerald: 'bg-emerald-50 border-emerald-200 text-emerald-950',
+  amber: 'bg-amber-50 border-amber-200 text-amber-950',
+  purple: 'bg-purple-50 border-purple-200 text-purple-950',
+  rose: 'bg-rose-50 border-rose-200 text-rose-950',
+  cyan: 'bg-cyan-50 border-cyan-200 text-cyan-950',
 };
 
 function getExamCountdown(dateStr) {
@@ -80,127 +46,88 @@ function getExamCountdown(dateStr) {
 export default function SchedulePage() {
   const [scheduleItems, setScheduleItems] = useState([]);
   const [examSchedules, setExamSchedules] = useState([]);
+  const [weeks, setWeeks] = useState([]);
+  const [selectedWeek, setSelectedWeek] = useState('');
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
-
-  const [showScheduleForm, setShowScheduleForm] = useState(false);
-  const [scheduleForm, setScheduleForm] = useState(INITIAL_SCHEDULE_FORM);
-  const [examForm, setExamForm] = useState(INITIAL_EXAM_FORM);
-
-  const loadData = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const data = await fetchScheduleOverview();
-      setScheduleItems(data.scheduleItems || []);
-      setExamSchedules(data.examSchedules || []);
-    } catch (err) {
-      setError(
-        err?.response?.data?.message || 'Không thể tải dữ liệu thời khóa biểu và lịch thi.'
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
 
   useEffect(() => {
-    loadData();
+    let active = true;
+    setLoading(true);
+    setError('');
+
+    fetchScheduleOverview()
+      .then((data) => {
+        if (!active) return;
+        const items = data.scheduleItems || [];
+        const weekList = data.weeks || [];
+        setScheduleItems(items);
+        setExamSchedules(data.examSchedules || []);
+        setWeeks(weekList);
+        if (weekList.length > 0) {
+          setSelectedWeek(weekList[0]);
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err?.response?.data?.message || 'Không thể tải dữ liệu thời khóa biểu và lịch thi.'
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const visibleItems = useMemo(() => {
+    if (!selectedWeek) return scheduleItems;
+    return scheduleItems.filter(
+      (item) => item.weekLabel === selectedWeek || !item.weekLabel
+    );
+  }, [scheduleItems, selectedWeek]);
 
   const itemsByDay = useMemo(() => {
     const grouped = new Map(DAYS.map((d) => [d.value, []]));
-    for (const item of scheduleItems) {
+    for (const item of visibleItems) {
       const list = grouped.get(item.dayOfWeek);
       if (list) list.push(item);
     }
     return grouped;
-  }, [scheduleItems]);
+  }, [visibleItems]);
 
-  const handleSeed = async () => {
-    setSubmitting(true);
-    setError('');
-    setSuccessMsg('');
-    try {
-      const data = await seedSampleSchedule();
-      setScheduleItems(data.scheduleItems || []);
-      setExamSchedules(data.examSchedules || []);
-      setSuccessMsg(data.message || 'Đã nạp dữ liệu mẫu thành công.');
-    } catch (err) {
-      setError(err?.response?.data?.message || 'Không thể nạp dữ liệu mẫu.');
-    } finally {
-      setSubmitting(false);
+  const currentWeekIdx = weeks.indexOf(selectedWeek);
+
+  const handlePrevWeek = () => {
+    if (currentWeekIdx > 0) {
+      setSelectedWeek(weeks[currentWeekIdx - 1]);
     }
   };
 
-  const handleAddSchedule = async (e) => {
-    e.preventDefault();
-    setError('');
-    setSuccessMsg('');
-    setSubmitting(true);
-    try {
-      const data = await addScheduleItem({
-        ...scheduleForm,
-        dayOfWeek: Number(scheduleForm.dayOfWeek),
-        startPeriod: Number(scheduleForm.startPeriod),
-        periodCount: Number(scheduleForm.periodCount),
-      });
-      setScheduleItems((prev) =>
-        [...prev, data.item].sort(
-          (a, b) => a.dayOfWeek - b.dayOfWeek || a.startPeriod - b.startPeriod
-        )
-      );
-      setScheduleForm(INITIAL_SCHEDULE_FORM);
-      setShowScheduleForm(false);
-      setSuccessMsg(data.message || 'Đã thêm môn học vào thời khóa biểu.');
-    } catch (err) {
-      setError(err?.response?.data?.message || 'Không thể thêm môn học.');
-    } finally {
-      setSubmitting(false);
+  const handleNextWeek = () => {
+    if (currentWeekIdx >= 0 && currentWeekIdx < weeks.length - 1) {
+      setSelectedWeek(weeks[currentWeekIdx + 1]);
     }
   };
 
   const handleDeleteSchedule = async (id) => {
     setError('');
-    setSuccessMsg('');
     try {
       await deleteScheduleItem(id);
       setScheduleItems((prev) => prev.filter((item) => item.id !== id));
-      setSuccessMsg('Đã xóa môn học khỏi thời khóa biểu.');
     } catch (err) {
       setError(err?.response?.data?.message || 'Không thể xóa môn học.');
     }
   };
 
-  const handleAddExam = async (e) => {
-    e.preventDefault();
-    setError('');
-    setSuccessMsg('');
-    setSubmitting(true);
-    try {
-      const data = await addExamSchedule(examForm);
-      setExamSchedules((prev) =>
-        [...prev, data.exam].sort(
-          (a, b) => new Date(a.examDate) - new Date(b.examDate) || a.startTime.localeCompare(b.startTime)
-        )
-      );
-      setExamForm(INITIAL_EXAM_FORM);
-      setSuccessMsg(data.message || 'Đã thêm lịch thi cá nhân.');
-    } catch (err) {
-      setError(err?.response?.data?.message || 'Không thể thêm lịch thi.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const handleDeleteExam = async (id) => {
     setError('');
-    setSuccessMsg('');
     try {
       await deleteExamSchedule(id);
       setExamSchedules((prev) => prev.filter((exam) => exam.id !== id));
-      setSuccessMsg('Đã xóa lịch thi cá nhân.');
     } catch (err) {
       setError(err?.response?.data?.message || 'Không thể xóa lịch thi.');
     }
@@ -220,31 +147,45 @@ export default function SchedulePage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-xl font-bold text-slate-900">
-              Thời khóa biểu &amp; Lịch thi cá nhân
+              Thời khóa biểu &amp; Lịch thi
             </h1>
             <p className="text-sm text-slate-600 mt-1">
-              Lưới 12 tiết × Thứ 2–Chủ nhật trực quan và quản lý lịch thi cá nhân.
+              Lịch học phân theo tuần (Sáng / Chiều / Tối) và lịch thi đồng bộ từ cổng QNU.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {scheduleItems.length === 0 && (
+
+          {weeks.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-slate-600">Tuần:</span>
               <button
                 type="button"
-                onClick={handleSeed}
-                disabled={submitting}
-                className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                onClick={handlePrevWeek}
+                disabled={currentWeekIdx <= 0}
+                className="rounded-lg bg-blue-900 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-blue-800 disabled:opacity-40"
               >
-                Nạp TKB &amp; Lịch thi mẫu
+                &lt;
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setShowScheduleForm((prev) => !prev)}
-              className="rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
-            >
-              {showScheduleForm ? 'Đóng form thêm môn' : '+ Thêm môn vào TKB'}
-            </button>
-          </div>
+              <select
+                value={selectedWeek}
+                onChange={(e) => setSelectedWeek(e.target.value)}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
+              >
+                {weeks.map((w) => (
+                  <option key={w} value={w}>
+                    {w}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={handleNextWeek}
+                disabled={currentWeekIdx < 0 || currentWeekIdx >= weeks.length - 1}
+                className="rounded-lg bg-blue-900 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-blue-800 disabled:opacity-40"
+              >
+                &gt;
+              </button>
+            </div>
+          )}
         </div>
 
         {error && (
@@ -255,188 +196,78 @@ export default function SchedulePage() {
             {error}
           </div>
         )}
-
-        {successMsg && (
-          <div
-            role="status"
-            className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
-          >
-            {successMsg}
-          </div>
-        )}
-
-        {showScheduleForm && (
-          <form
-            onSubmit={handleAddSchedule}
-            className="mt-5 pt-5 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
-          >
-            <input
-              type="text"
-              placeholder="Mã HP (vd: IT3080) *"
-              value={scheduleForm.courseCode}
-              onChange={(e) => setScheduleForm((p) => ({ ...p, courseCode: e.target.value }))}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Tên môn học *"
-              value={scheduleForm.courseName}
-              onChange={(e) => setScheduleForm((p) => ({ ...p, courseName: e.target.value }))}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Phòng học (vd: A2.301) *"
-              value={scheduleForm.room}
-              onChange={(e) => setScheduleForm((p) => ({ ...p, room: e.target.value }))}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Giảng viên"
-              value={scheduleForm.lecturer}
-              onChange={(e) => setScheduleForm((p) => ({ ...p, lecturer: e.target.value }))}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-            <select
-              value={scheduleForm.dayOfWeek}
-              onChange={(e) => setScheduleForm((p) => ({ ...p, dayOfWeek: Number(e.target.value) }))}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
-            >
-              {DAYS.map((d) => (
-                <option key={d.value} value={d.value}>
-                  {d.label}
-                </option>
-              ))}
-            </select>
-            <select
-              value={scheduleForm.startPeriod}
-              onChange={(e) => setScheduleForm((p) => ({ ...p, startPeriod: Number(e.target.value) }))}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
-            >
-              {PERIODS.map((p) => (
-                <option key={p.num} value={p.num}>
-                  Bắt đầu: Tiết {p.num} ({p.time})
-                </option>
-              ))}
-            </select>
-            <select
-              value={scheduleForm.periodCount}
-              onChange={(e) => setScheduleForm((p) => ({ ...p, periodCount: Number(e.target.value) }))}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
-            >
-              {[1, 2, 3, 4, 5].map((cnt) => (
-                <option key={cnt} value={cnt}>
-                  Số tiết: {cnt} tiết
-                </option>
-              ))}
-            </select>
-            <div className="flex gap-2">
-              <select
-                value={scheduleForm.color}
-                onChange={(e) => setScheduleForm((p) => ({ ...p, color: e.target.value }))}
-                className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
-              >
-                <option value="blue">Xanh dương</option>
-                <option value="emerald">Xanh lá</option>
-                <option value="purple">Tím</option>
-                <option value="amber">Vàng cam</option>
-                <option value="cyan">Xanh ngọc</option>
-                <option value="rose">Hồng</option>
-              </select>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
-              >
-                Lưu
-              </button>
-            </div>
-          </form>
-        )}
       </div>
 
-      {/* Desktop Grid: 12 periods x Mon-Sun */}
+      {/* Desktop View: QNU Session Table (Sáng / Chiều / Tối) */}
       <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <div
-            className="min-w-[820px] grid grid-cols-[76px_repeat(7,minmax(0,1fr))] relative"
-            style={{ gridTemplateRows: '44px repeat(12, 46px)' }}
-          >
-            {/* Header row */}
-            <div className="bg-slate-50 border-b border-r border-slate-200 flex items-center justify-center text-xs font-bold text-slate-600">
-              Tiết
-            </div>
-            {DAYS.map((day) => (
-              <div
-                key={day.value}
-                className="bg-slate-50 border-b border-r last:border-r-0 border-slate-200 flex items-center justify-center text-xs font-bold text-slate-800"
-              >
-                {day.label}
-              </div>
-            ))}
-
-            {/* Background cells */}
-            {PERIODS.map((period) => (
-              <div key={`row-${period.num}`} className="contents">
-                <div
-                  className="border-b border-r border-slate-200 px-1 flex flex-col items-center justify-center bg-slate-50/50"
-                  style={{ gridColumn: 1, gridRow: period.num + 1 }}
-                >
-                  <span className="text-xs font-bold text-slate-700">T{period.num}</span>
-                  <span className="text-[10px] text-slate-400">{period.time}</span>
-                </div>
-                {DAYS.map((day, dayIdx) => (
-                  <div
-                    key={`cell-${period.num}-${day.value}`}
-                    className="border-b border-r last:border-r-0 border-slate-100"
-                    style={{ gridColumn: dayIdx + 2, gridRow: period.num + 1 }}
-                  />
+          <table className="w-full border-collapse text-xs">
+            <thead>
+              <tr className="bg-blue-900 text-white">
+                <th className="w-20 border border-blue-800 px-3 py-3 text-center font-bold">
+                  Buổi
+                </th>
+                {DAYS.map((day) => (
+                  <th
+                    key={day.value}
+                    className="border border-blue-800 px-2 py-3 text-center font-bold"
+                  >
+                    {day.label}
+                  </th>
                 ))}
-              </div>
-            ))}
-
-            {/* Scheduled blocks */}
-            {scheduleItems.map((item) => {
-              const colorClass = COLOR_STYLES[item.color] || COLOR_STYLES.blue;
-              const endPeriod = item.startPeriod + item.periodCount - 1;
-              return (
-                <div
-                  key={item.id}
-                  style={{
-                    gridColumn: item.dayOfWeek,
-                    gridRow: `${item.startPeriod + 1} / ${endPeriod + 2}`,
-                  }}
-                  className={`m-1 rounded-xl border p-2 flex flex-col justify-between shadow-xs overflow-hidden ${colorClass}`}
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-1">
-                      <span className="font-mono text-[10px] font-bold opacity-80">
-                        {item.courseCode}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteSchedule(item.id)}
-                        title="Xóa môn khỏi TKB"
-                        className="text-[11px] leading-none opacity-60 hover:opacity-100 font-bold"
+              </tr>
+            </thead>
+            <tbody>
+              {SESSIONS.map((session) => (
+                <tr key={session.key} className="align-top">
+                  <td className="border border-slate-200 bg-slate-50 px-3 py-4 text-center font-bold text-slate-700 align-middle">
+                    {session.label}
+                  </td>
+                  {DAYS.map((day) => {
+                    const slotItems = (itemsByDay.get(day.value) || []).filter(
+                      (it) => it.startPeriod >= session.minP && it.startPeriod <= session.maxP
+                    );
+                    return (
+                      <td
+                        key={`${session.key}-${day.value}`}
+                        className="border border-slate-200 p-1.5 min-w-[125px] bg-white"
                       >
-                        ×
-                      </button>
-                    </div>
-                    <p className="text-xs font-bold leading-snug line-clamp-2 mt-0.5">
-                      {item.courseName}
-                    </p>
-                  </div>
-                  <div className="text-[11px] opacity-85 space-y-0.5">
-                    <p className="font-medium">
-                      Phòng: {item.room} • T{item.startPeriod}–{endPeriod}
-                    </p>
-                    {item.lecturer && <p className="truncate">{item.lecturer}</p>}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                        <div className="space-y-1.5">
+                          {slotItems.map((item) => {
+                            const endPeriod = item.startPeriod + item.periodCount - 1;
+                            const colorClass = COLOR_STYLES[item.color] || COLOR_STYLES.blue;
+                            return (
+                              <div
+                                key={item.id}
+                                className={`rounded-lg border p-2 text-center shadow-2xs relative group ${colorClass}`}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteSchedule(item.id)}
+                                  title="Xóa môn khỏi TKB"
+                                  className="absolute top-1 right-1.5 text-xs font-bold opacity-0 group-hover:opacity-80 hover:opacity-100"
+                                >
+                                  ×
+                                </button>
+                                <p className="font-bold leading-snug">
+                                  -Môn: {item.courseName} ({item.courseCode})
+                                </p>
+                                <p className="mt-0.5">
+                                  -Tiết: {item.startPeriod}→{endPeriod}
+                                </p>
+                                <p>-Phòng: {item.room}</p>
+                                {item.lecturer && <p>-GV: {item.lecturer}</p>}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -467,7 +298,7 @@ export default function SchedulePage() {
                       >
                         <div>
                           <p className="text-xs font-mono font-bold">
-                            {item.courseCode} • Tiết {item.startPeriod}–{endPeriod}
+                            {item.courseCode} • Tiết {item.startPeriod}→{endPeriod}
                           </p>
                           <p className="text-sm font-bold mt-0.5">{item.courseName}</p>
                           <p className="text-xs mt-1">
@@ -492,81 +323,18 @@ export default function SchedulePage() {
         })}
       </div>
 
-      {/* Personal Exam Schedule Section */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+      {/* Exam Schedule Section */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">Quản lý lịch thi cá nhân</h2>
+          <h2 className="text-lg font-bold text-slate-900">Lịch thi</h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Thêm ngày thi, giờ thi, phòng thi và số báo danh để theo dõi nhắc lịch.
+            Danh sách lịch thi được đồng bộ từ cổng thông tin QNU.
           </p>
         </div>
 
-        <form
-          onSubmit={handleAddExam}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-4"
-        >
-          <input
-            type="text"
-            placeholder="Mã học phần *"
-            value={examForm.courseCode}
-            onChange={(e) => setExamForm((p) => ({ ...p, courseCode: e.target.value }))}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-          />
-          <input
-            type="text"
-            placeholder="Tên môn thi *"
-            value={examForm.courseName}
-            onChange={(e) => setExamForm((p) => ({ ...p, courseName: e.target.value }))}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-          />
-          <input
-            type="date"
-            value={examForm.examDate}
-            onChange={(e) => setExamForm((p) => ({ ...p, examDate: e.target.value }))}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-          />
-          <input
-            type="time"
-            value={examForm.startTime}
-            onChange={(e) => setExamForm((p) => ({ ...p, startTime: e.target.value }))}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-          />
-          <input
-            type="text"
-            placeholder="Phòng thi (vd: Hội trường A1) *"
-            value={examForm.room}
-            onChange={(e) => setExamForm((p) => ({ ...p, room: e.target.value }))}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-          />
-          <select
-            value={examForm.examFormat}
-            onChange={(e) => setExamForm((p) => ({ ...p, examFormat: e.target.value }))}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-          >
-            <option value="Tự luận">Tự luận</option>
-            <option value="Trắc nghiệm">Trắc nghiệm</option>
-            <option value="Thực hành">Thực hành</option>
-            <option value="Vấn đáp">Vấn đáp</option>
-          </select>
-          <input
-            type="text"
-            placeholder="Số báo danh / Ghi chú"
-            value={examForm.seatNumber}
-            onChange={(e) => setExamForm((p) => ({ ...p, seatNumber: e.target.value }))}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-          />
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
-          >
-            + Thêm lịch thi
-          </button>
-        </form>
-
         {examSchedules.length === 0 ? (
           <p className="text-sm text-slate-500 text-center py-4">
-            Chưa có lịch thi nào. Hãy thêm lịch thi cá nhân ở biểu mẫu trên.
+            Chưa có lịch thi nào. Hãy đồng bộ từ tab Đồng bộ QNU &amp; Classroom.
           </p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -596,7 +364,7 @@ export default function SchedulePage() {
                     </p>
                     <p className="text-xs text-slate-500">
                       Hình thức: {exam.examFormat}
-                      {exam.seatNumber ? ` • SBD/Ghi chú: ${exam.seatNumber}` : ''}
+                      {exam.note ? ` • ${exam.note}` : ''}
                     </p>
                   </div>
                   <button

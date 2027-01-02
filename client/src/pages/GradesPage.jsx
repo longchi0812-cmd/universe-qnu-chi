@@ -284,6 +284,11 @@ export default function GradesPage() {
                           </td>
                           <td className="px-4 py-3 font-medium text-slate-900">
                             {course.courseName}
+                            {course.isConditional && (
+                              <span className="ml-2 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
+                                Không tính ĐTB (*)
+                              </span>
+                            )}
                           </td>
                           <td className="px-3 py-3 text-center text-slate-700">{course.credits}</td>
                           <td className="px-3 py-3 text-center text-slate-600">

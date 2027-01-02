@@ -12,12 +12,12 @@ export default function SyncPage() {
   const [cronSchedule, setCronSchedule] = useState(['00:00 hằng ngày', '06:00 hằng ngày']);
 
   const [portalForm, setPortalForm] = useState({
-    portalUrl: 'https://daotao.qnu.edu.vn',
+    portalUrl: 'https://daotao.qnu.edu.vn/login',
     portalUsername: '',
     portalPassword: '',
-    useDemoFallback: true,
+    useDemoFallback: false,
   });
-  const [classroomToken, setClassroomToken] = useState('');
+  const [hasClassroomRefreshToken, setHasClassroomRefreshToken] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState('');
@@ -31,6 +31,7 @@ export default function SyncPage() {
     if (data.defaultPortalUrl) {
       setPortalForm((p) => ({ ...p, portalUrl: data.defaultPortalUrl }));
     }
+    setHasClassroomRefreshToken(Boolean(data.hasClassroomRefreshToken));
   };
 
   useEffect(() => {
@@ -71,15 +72,12 @@ export default function SyncPage() {
     }
   };
 
-  const handleSyncClassroom = async (useDemoFallback) => {
+  const handleSyncClassroom = async () => {
     setBusyAction('classroom');
     setError('');
     setSuccessMsg('');
     try {
-      const res = await syncGoogleClassroom({
-        googleAccessToken: classroomToken,
-        useDemoFallback,
-      });
+      const res = await syncGoogleClassroom({ useDemoFallback: false });
       syncData(res);
       setSuccessMsg(res.message);
     } catch (err) {
@@ -180,28 +178,15 @@ export default function SyncPage() {
             value={portalForm.portalUsername}
             onChange={(e) => setPortalForm((p) => ({ ...p, portalUsername: e.target.value }))}
             placeholder="Mã sinh viên cổng QNU"
-            disabled={portalForm.useDemoFallback}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
           <input
             type="password"
             value={portalForm.portalPassword}
             onChange={(e) => setPortalForm((p) => ({ ...p, portalPassword: e.target.value }))}
             placeholder="Mật khẩu cổng QNU"
-            disabled={portalForm.useDemoFallback}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
-          <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={portalForm.useDemoFallback}
-              onChange={(e) =>
-                setPortalForm((p) => ({ ...p, useDemoFallback: e.target.checked }))
-              }
-              className="h-4 w-4 rounded border-slate-300"
-            />
-            Bật chế độ mô phỏng dữ liệu QNU (khi test offline không có tài khoản cổng thật)
-          </label>
           <button
             type="submit"
             disabled={busyAction === 'portal'}
@@ -209,48 +194,33 @@ export default function SyncPage() {
           >
             {busyAction === 'portal'
               ? 'Đang thu thập dữ liệu...'
-              : 'Đồng bộ TKB & Bảng điểm QNU'}
+              : 'Đồng bộ TKB, Bảng điểm & Lịch thi QNU'}
           </button>
         </form>
 
         {/* Google Classroom Sync */}
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3.5 flex flex-col justify-between">
-          <div className="space-y-3">
-            <div>
-              <h2 className="text-base font-bold text-slate-900">
-                2. Đồng bộ Google Classroom
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Nhập Google OAuth Access Token (có quyền Classroom) hoặc đồng bộ bài tập mẫu để kiểm thử nhắc lịch.
-              </p>
-            </div>
-            <textarea
-              rows={3}
-              value={classroomToken}
-              onChange={(e) => setClassroomToken(e.target.value)}
-              placeholder="Dán Google Classroom Access Token (ya29....) tại đây..."
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono"
-            />
+          <div className="space-y-2">
+            <h2 className="text-base font-bold text-slate-900">
+              2. Đồng bộ Google Classroom
+            </h2>
+            <p className="text-xs text-slate-500">
+              {hasClassroomRefreshToken
+                ? 'Đã kết nối Google Classroom (GOOGLE_CLASSROOM_REFRESH_TOKEN trong server/.env). Bấm nút bên dưới để đồng bộ danh sách bài tập mới nhất.'
+                : 'Chưa cấu hình GOOGLE_CLASSROOM_REFRESH_TOKEN trong server/.env.'}
+            </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => handleSyncClassroom(false)}
-              disabled={busyAction === 'classroom'}
-              className="flex-1 rounded-xl bg-blue-600 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
-            >
-              Đồng bộ bằng Token
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSyncClassroom(true)}
-              disabled={busyAction === 'classroom'}
-              className="flex-1 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-            >
-              Nạp bài tập mẫu Classroom
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleSyncClassroom}
+            disabled={busyAction === 'classroom' || !hasClassroomRefreshToken}
+            className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+          >
+            {busyAction === 'classroom'
+              ? 'Đang đồng bộ Classroom...'
+              : 'Đồng bộ Classroom ngay (1 chạm)'}
+          </button>
         </div>
       </div>
 
