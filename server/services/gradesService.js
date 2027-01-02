@@ -155,6 +155,10 @@ function roundTwo(value) {
   return Math.round(value * 100) / 100;
 }
 
+function isConditionalCourse(courseName) {
+  return typeof courseName === 'string' && courseName.trim().endsWith('*');
+}
+
 function calculateGradeSummary(records) {
   let weighted4 = 0;
   let weighted10 = 0;
@@ -162,16 +166,17 @@ function calculateGradeSummary(records) {
   let earnedCredits = 0;
 
   for (const r of records) {
+    const isConditional = isConditionalCourse(r.courseName);
     const isFailed = r.letterGrade === 'F' || r.status === 'FAILED';
     const hasFinalScore = r.score10 !== null && r.score4 !== null;
 
-    if (hasFinalScore) {
+    if (!isConditional && hasFinalScore) {
       weighted4 += r.score4 * r.credits;
       weighted10 += r.score10 * r.credits;
       gradedCredits += r.credits;
     }
 
-    if (r.status === 'COMPLETED' && !isFailed) {
+    if (!isConditional && r.status === 'COMPLETED' && !isFailed) {
       earnedCredits += r.credits;
     }
   }
@@ -242,6 +247,7 @@ async function getGradesReport(userId, semesterFilter) {
           score4: c.score4,
           letterGrade: c.letterGrade,
           status: c.status,
+          isConditional: isConditionalCourse(c.courseName),
         })),
       };
     });

@@ -19,6 +19,7 @@ import RegisterPage from './pages/RegisterPage';
 import ReputationPage from './pages/ReputationPage';
 import SchedulePage from './pages/SchedulePage';
 import SecondhandPage from './pages/SecondhandPage';
+import SyncPage from './pages/SyncPage';
 import TuitionPage from './pages/TuitionPage';
 import WalletPage from './pages/WalletPage';
 import { getCurrentUser, TOKEN_STORAGE_KEY } from './services/authService';
@@ -333,6 +334,17 @@ function App() {
               >
                 Trợ lý AI (Gemini)
               </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('sync')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  activeTab === 'sync'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Đồng bộ QNU &amp; Classroom
+              </button>
               <div className="relative">
                 <button
                   type="button"
@@ -473,6 +485,8 @@ function App() {
           />
         ) : activeTab === 'ai' ? (
           <AiTutorPage />
+        ) : activeTab === 'sync' ? (
+          <SyncPage />
         ) : activeTab === 'reputation' ? (
           <ReputationPage />
         ) : (
