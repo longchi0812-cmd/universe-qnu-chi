@@ -31,3 +31,13 @@ export async function autoScheduleClasses() {
   const response = await api.post('/admin/schedule/auto');
   return response.data;
 }
+
+export async function getAdminGradeRecords() {
+  const response = await api.get('/admin/grades/records');
+  return response.data;
+}
+
+export async function importGradesBatch(rows) {
+  const response = await api.post('/admin/grades/import', { rows });
+  return response.data;
+}

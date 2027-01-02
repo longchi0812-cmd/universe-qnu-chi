@@ -10,6 +10,10 @@ const {
   getAdminScheduleOverview,
   autoScheduleAllClasses,
 } = require('../services/autoScheduleService');
+const {
+  getAdminGradeRecords,
+  importGradesBatch,
+} = require('../services/adminGradesService');
 
 const router = express.Router();
 
@@ -95,6 +99,32 @@ router.post('/schedule/auto', async (req, res) => {
     }
     console.error('Auto schedule error:', error);
     return res.status(500).json({ message: 'Không thể xếp thời khóa biểu tự động.' });
+  }
+});
+
+router.get('/grades/records', async (req, res) => {
+  try {
+    const data = await getAdminGradeRecords();
+    return res.status(200).json(data);
+  } catch (error) {
+    console.error('Get admin grade records error:', error);
+    return res.status(500).json({ message: 'Không thể tải danh sách điểm.' });
+  }
+});
+
+router.post('/grades/import', async (req, res) => {
+  try {
+    const result = await importGradesBatch(req.body?.rows);
+    return res.status(201).json({
+      message: `Đã import thành công ${result.importedCount} dòng điểm và tự động quy đổi hệ 4 / điểm chữ.`,
+      ...result,
+    });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error('Import grades error:', error);
+    return res.status(500).json({ message: 'Không thể import danh sách điểm.' });
   }
 });
 
