@@ -65,6 +65,20 @@ model User {
   carpoolRequests        CarpoolRequest[] @relation("CarpoolPassenger")
   carpoolDrives          CarpoolRequest[] @relation("CarpoolDriver")
   carpoolOffers          CarpoolOffer[]
+  aiMessages             AiChatMessage[]
+}
+
+model AiChatMessage {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  role      String
+  content   String
+  hasImage  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model CampusCheckIn {

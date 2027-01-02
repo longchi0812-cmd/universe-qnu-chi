@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AiTutorPage from './pages/AiTutorPage';
 import CarpoolPage from './pages/CarpoolPage';
 import ChatPage from './pages/ChatPage';
 import ConductPage from './pages/ConductPage';
@@ -321,6 +322,17 @@ function App() {
               >
                 Ví xu UC & Ledger
               </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('ai')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  activeTab === 'ai'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Trợ lý AI (Gemini)
+              </button>
               <div className="relative">
                 <button
                   type="button"
@@ -459,6 +471,8 @@ function App() {
               setUser((prev) => (prev ? { ...prev, ucBalance: newBalance } : prev))
             }
           />
+        ) : activeTab === 'ai' ? (
+          <AiTutorPage />
         ) : activeTab === 'reputation' ? (
           <ReputationPage />
         ) : (
