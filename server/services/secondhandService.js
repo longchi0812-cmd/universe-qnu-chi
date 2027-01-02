@@ -1,4 +1,5 @@
 const prisma = require('../prismaClient');
+const { appendLedgerBlock } = require('./walletService');
 
 const ALLOWED_CATEGORIES = ['Đồ điện tử', 'Sách & Giáo trình', 'Đồ gia dụng', 'Phụ kiện', 'Khác'];
 const ALLOWED_CONDITIONS = ['Mới 99%', 'Còn tốt', 'Đã qua sử dụng'];
@@ -186,25 +187,22 @@ async function buySecondhandItem(buyerIdInput, itemIdInput) {
       }),
     ]);
 
-    await tx.ucLedger.createMany({
-      data: [
-        {
-          userId: buyerId,
-          amountUc: -item.priceUc,
-          balanceAfter: buyerUser.ucBalance,
-          type: 'SECONDHAND_BUY',
-          description: `Mua đồ cũ: ${item.title}`,
-          referenceId: item.id,
-        },
-        {
-          userId: item.sellerId,
-          amountUc: item.priceUc,
-          balanceAfter: sellerUser.ucBalance,
-          type: 'SECONDHAND_SELL',
-          description: `Bán đồ cũ thành công: ${item.title}`,
-          referenceId: item.id,
-        },
-      ],
+    await appendLedgerBlock(tx, {
+      userId: buyerId,
+      amountUc: -item.priceUc,
+      balanceAfter: buyerUser.ucBalance,
+      type: 'SECONDHAND_BUY',
+      description: `Mua đồ cũ: ${item.title}`,
+      referenceId: item.id,
+    });
+
+    await appendLedgerBlock(tx, {
+      userId: item.sellerId,
+      amountUc: item.priceUc,
+      balanceAfter: sellerUser.ucBalance,
+      type: 'SECONDHAND_SELL',
+      description: `Bán đồ cũ thành công: ${item.title}`,
+      referenceId: item.id,
     });
 
     await tx.tradeProposal.updateMany({
@@ -333,25 +331,22 @@ async function respondToTradeProposal(userId, proposalIdInput, actionInput) {
         }),
       ]);
 
-      await tx.ucLedger.createMany({
-        data: [
-          {
-            userId: proposal.proposerId,
-            amountUc: -proposal.cashTopUpUc,
-            balanceAfter: proposerUser.ucBalance,
-            type: 'TRADE_TOPUP_OUT',
-            description: `Bù UC trao đổi vật phẩm: ${proposal.item.title}`,
-            referenceId: proposal.id,
-          },
-          {
-            userId: uid,
-            amountUc: proposal.cashTopUpUc,
-            balanceAfter: sellerUser.ucBalance,
-            type: 'TRADE_TOPUP_IN',
-            description: `Nhận UC bù trao đổi vật phẩm: ${proposal.item.title}`,
-            referenceId: proposal.id,
-          },
-        ],
+      await appendLedgerBlock(tx, {
+        userId: proposal.proposerId,
+        amountUc: -proposal.cashTopUpUc,
+        balanceAfter: proposerUser.ucBalance,
+        type: 'TRADE_TOPUP_OUT',
+        description: `Bù UC trao đổi vật phẩm: ${proposal.item.title}`,
+        referenceId: proposal.id,
+      });
+
+      await appendLedgerBlock(tx, {
+        userId: uid,
+        amountUc: proposal.cashTopUpUc,
+        balanceAfter: sellerUser.ucBalance,
+        type: 'TRADE_TOPUP_IN',
+        description: `Nhận UC bù trao đổi vật phẩm: ${proposal.item.title}`,
+        referenceId: proposal.id,
       });
     }
 

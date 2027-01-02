@@ -21,6 +21,7 @@ const marketRoutes = require('./routes/marketRoutes');
 const errandRoutes = require('./routes/errandRoutes');
 const secondhandRoutes = require('./routes/secondhandRoutes');
 const carpoolRoutes = require('./routes/carpoolRoutes');
+const walletRoutes = require('./routes/walletRoutes');
 const { initSocketServer } = require('./socket/socketServer');
 
 const app = express();
@@ -49,6 +50,7 @@ app.use('/api/market', marketRoutes);
 app.use('/api/errands', errandRoutes);
 app.use('/api/secondhand', secondhandRoutes);
 app.use('/api/carpool', carpoolRoutes);
+app.use('/api/wallet', walletRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'UniVerse QNU Server is running' });

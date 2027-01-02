@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { PDFDocument } = require('pdf-lib');
 const prisma = require('../prismaClient');
+const { appendLedgerBlock } = require('./walletService');
 
 const PREVIEW_DIR = path.join(__dirname, '..', 'uploads', 'market', 'previews');
 fs.mkdirSync(PREVIEW_DIR, { recursive: true });
@@ -223,15 +224,13 @@ async function purchaseMarketDocument(buyerIdInput, documentIdInput) {
       },
     });
 
-    await tx.ucLedger.create({
-      data: {
-        userId: buyerId,
-        amountUc: -doc.priceUc,
-        balanceAfter: buyerUser.ucBalance,
-        type: 'MARKET_PURCHASE',
-        description: `Mua tài liệu chợ: ${doc.title} (giữ tạm chờ bàn giao)`,
-        referenceId: order.id,
-      },
+    await appendLedgerBlock(tx, {
+      userId: buyerId,
+      amountUc: -doc.priceUc,
+      balanceAfter: buyerUser.ucBalance,
+      type: 'MARKET_PURCHASE',
+      description: `Mua tài liệu chợ: ${doc.title} (giữ tạm chờ bàn giao)`,
+      referenceId: order.id,
     });
 
     return order;
@@ -282,15 +281,13 @@ async function confirmOrderHandover(userIdInput, orderIdInput) {
         select: { ucBalance: true },
       });
 
-      await tx.ucLedger.create({
-        data: {
-          userId: order.sellerId,
-          amountUc: order.amountUc,
-          balanceAfter: updatedSeller.ucBalance,
-          type: 'MARKET_SALE',
-          description: `Bán tài liệu hoàn tất: ${order.document.title}`,
-          referenceId: order.id,
-        },
+      await appendLedgerBlock(tx, {
+        userId: order.sellerId,
+        amountUc: order.amountUc,
+        balanceAfter: updatedSeller.ucBalance,
+        type: 'MARKET_SALE',
+        description: `Bán tài liệu hoàn tất: ${order.document.title}`,
+        referenceId: order.id,
       });
     }
 
