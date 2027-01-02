@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
+  autoScheduleClasses,
   createUserByAdmin,
   deleteUserAccount,
   getAdminOverview,
+  getAdminSchedule,
   updateUserRole,
 } from '../services/adminService';
 
@@ -17,7 +19,9 @@ const INITIAL_NEW_USER = {
 };
 
 export default function AdminPage({ currentUser }) {
+  const [subTab, setSubTab] = useState('users'); // users | schedule
   const [overview, setOverview] = useState(null);
+  const [scheduleData, setScheduleData] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [newUser, setNewUser] = useState(INITIAL_NEW_USER);
@@ -29,8 +33,12 @@ export default function AdminPage({ currentUser }) {
 
   const loadOverview = async (q = searchQuery) => {
     try {
-      const data = await getAdminOverview(q);
-      setOverview(data);
+      const [overviewRes, scheduleRes] = await Promise.all([
+        getAdminOverview(q),
+        getAdminSchedule(),
+      ]);
+      setOverview(overviewRes);
+      setScheduleData(scheduleRes);
     } catch (err) {
       setError(
         err?.response?.data?.message || 'Không thể tải dữ liệu quản trị.'
@@ -43,6 +51,23 @@ export default function AdminPage({ currentUser }) {
   useEffect(() => {
     loadOverview('');
   }, []);
+
+  const handleAutoSchedule = async () => {
+    setError('');
+    setSuccess('');
+    setBusy(true);
+    try {
+      const data = await autoScheduleClasses();
+      setScheduleData(data);
+      setSuccess(data.message);
+    } catch (err) {
+      setError(
+        err?.response?.data?.message || 'Không thể xếp thời khóa biểu tự động.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -129,17 +154,51 @@ export default function AdminPage({ currentUser }) {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setShowCreateForm((prev) => !prev);
-            setError('');
-            setSuccess('');
-          }}
-          className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
-        >
-          {showCreateForm ? 'Đóng form thêm' : '+ Thêm sinh viên mới'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setSubTab('users');
+              setError('');
+              setSuccess('');
+            }}
+            className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
+              subTab === 'users'
+                ? 'bg-purple-600 text-white'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            Quản lý người dùng
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSubTab('schedule');
+              setError('');
+              setSuccess('');
+            }}
+            className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
+              subTab === 'schedule'
+                ? 'bg-purple-600 text-white'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            Xếp TKB tự động
+          </button>
+          {subTab === 'users' && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowCreateForm((prev) => !prev);
+                setError('');
+                setSuccess('');
+              }}
+              className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+            >
+              {showCreateForm ? 'Đóng form thêm' : '+ Thêm sinh viên mới'}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
@@ -206,7 +265,7 @@ export default function AdminPage({ currentUser }) {
         </div>
       )}
 
-      {showCreateForm && (
+      {subTab === 'users' && showCreateForm && (
         <form
           onSubmit={handleCreateUser}
           className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4"
@@ -344,6 +403,7 @@ export default function AdminPage({ currentUser }) {
         </form>
       )}
 
+      {subTab === 'users' && (
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-bold text-slate-900">
@@ -446,6 +506,122 @@ export default function AdminPage({ currentUser }) {
           </table>
         </div>
       </div>
+      )}
+
+      {subTab === 'schedule' && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">
+                Xếp Thời khóa biểu tự động (Thứ 2–6 • A101–Lab IT 2)
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Phân bổ tự động thứ học, phòng học và tiết bắt đầu cho toàn bộ lớp học phần, tránh trùng phòng &amp; trùng giảng viên.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleAutoSchedule}
+              className="rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60"
+            >
+              {busy ? 'Đang tối ưu lịch...' : '⚡ Chạy xếp TKB tự động'}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
+            {[2, 3, 4, 5, 6].map((day) => (
+              <div
+                key={day}
+                className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center"
+              >
+                <p className="text-xs text-slate-500">Thứ {day}</p>
+                <p className="text-lg font-bold text-slate-900">
+                  {scheduleData?.byDay?.[day] ?? 0} lớp
+                </p>
+              </div>
+            ))}
+            <div
+              className={`rounded-xl border p-3 text-center ${
+                (scheduleData?.conflicts?.length ?? 0) === 0
+                  ? 'border-emerald-200 bg-emerald-50'
+                  : 'border-rose-200 bg-rose-50'
+              }`}
+            >
+              <p className="text-xs text-slate-600">Xung đột</p>
+              <p
+                className={`text-lg font-bold ${
+                  (scheduleData?.conflicts?.length ?? 0) === 0
+                    ? 'text-emerald-700'
+                    : 'text-rose-700'
+                }`}
+              >
+                {scheduleData?.conflicts?.length ?? 0}
+              </p>
+            </div>
+          </div>
+
+          {scheduleData?.conflicts?.length > 0 && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800 space-y-1">
+              <p className="font-bold">Phát hiện xung đột lịch hiện tại:</p>
+              {scheduleData.conflicts.map((c, idx) => (
+                <p key={idx}>• {c.message}</p>
+              ))}
+            </div>
+          )}
+
+          {!scheduleData?.classes?.length ? (
+            <p className="text-sm text-slate-500">
+              Chưa có lớp học phần nào để xếp lịch.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-xs text-slate-500">
+                    <th className="py-2 pr-3">Mã lớp</th>
+                    <th className="py-2 pr-3">Học phần</th>
+                    <th className="py-2 pr-3">Giảng viên</th>
+                    <th className="py-2 pr-3">Thứ</th>
+                    <th className="py-2 pr-3">Phòng</th>
+                    <th className="py-2">Tiết học</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {scheduleData.classes.map((c) => (
+                    <tr key={c.id}>
+                      <td className="py-2.5 pr-3 font-mono text-xs text-slate-700">
+                        {c.classCode}
+                      </td>
+                      <td className="py-2.5 pr-3 font-medium text-slate-900">
+                        {c.courseName}
+                        <span className="block text-[11px] text-slate-400">
+                          {c.courseCode} • {c.credits} TC
+                        </span>
+                      </td>
+                      <td className="py-2.5 pr-3 text-xs text-slate-700">
+                        {c.lecturer}
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <span className="rounded-md bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">
+                          Thứ {c.dayOfWeek}
+                        </span>
+                      </td>
+                      <td className="py-2.5 pr-3 font-semibold text-xs text-indigo-700">
+                        {c.room}
+                      </td>
+                      <td className="py-2.5 text-xs text-slate-700">
+                        Tiết {c.startPeriod} – {c.startPeriod + c.periodCount - 1} (
+                        {c.periodCount} tiết)
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

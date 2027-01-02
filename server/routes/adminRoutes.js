@@ -6,6 +6,10 @@ const {
   updateUserRole,
   deleteUserAccount,
 } = require('../services/adminService');
+const {
+  getAdminScheduleOverview,
+  autoScheduleAllClasses,
+} = require('../services/autoScheduleService');
 
 const router = express.Router();
 
@@ -65,6 +69,32 @@ router.delete('/users/:id', async (req, res) => {
     }
     console.error('Admin delete user error:', error);
     return res.status(500).json({ message: 'Không thể xóa tài khoản.' });
+  }
+});
+
+router.get('/schedule', async (req, res) => {
+  try {
+    const data = await getAdminScheduleOverview();
+    return res.status(200).json(data);
+  } catch (error) {
+    console.error('Get admin schedule error:', error);
+    return res.status(500).json({ message: 'Không thể tải danh sách lớp học phần.' });
+  }
+});
+
+router.post('/schedule/auto', async (req, res) => {
+  try {
+    const result = await autoScheduleAllClasses();
+    return res.status(200).json({
+      message: `Đã xếp thời khóa biểu tự động cho ${result.scheduledCount} lớp học phần (${result.conflicts.length} xung đột).`,
+      ...result,
+    });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error('Auto schedule error:', error);
+    return res.status(500).json({ message: 'Không thể xếp thời khóa biểu tự động.' });
   }
 });
 
