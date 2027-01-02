@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AdminGradesImportTab from '../components/AdminGradesImportTab';
 import {
   autoScheduleClasses,
   createUserByAdmin,
@@ -184,6 +185,21 @@ export default function AdminPage({ currentUser }) {
             }`}
           >
             Xếp TKB tự động
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSubTab('grades');
+              setError('');
+              setSuccess('');
+            }}
+            className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
+              subTab === 'grades'
+                ? 'bg-purple-600 text-white'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            Nhập điểm hàng loạt
           </button>
           {subTab === 'users' && (
             <button
@@ -621,6 +637,13 @@ export default function AdminPage({ currentUser }) {
             </div>
           )}
         </div>
+      )}
+
+      {subTab === 'grades' && (
+        <AdminGradesImportTab
+          onNotifyError={(msg) => setError(msg)}
+          onNotifySuccess={(msg) => setSuccess(msg)}
+        />
       )}
     </div>
   );
