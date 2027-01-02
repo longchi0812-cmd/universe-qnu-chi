@@ -2,6 +2,9 @@ const express = require('express');
 const multer = require('multer');
 const { requireAuth } = require('../middleware/authMiddleware');
 const {
+  listChatSessions,
+  getSessionMessages,
+  deleteChatSession,
   getChatHistory,
   clearChatHistory,
   sendChatMessage,
@@ -24,6 +27,42 @@ const upload = multer({
     }
     return cb(null, true);
   },
+});
+
+router.get('/sessions', requireAuth, async (req, res) => {
+  try {
+    const data = await listChatSessions(req.user.sub);
+    return res.status(200).json(data);
+  } catch (error) {
+    console.error('List AI sessions error:', error);
+    return res.status(500).json({ message: 'Không thể tải danh sách đoạn chat.' });
+  }
+});
+
+router.get('/sessions/:id', requireAuth, async (req, res) => {
+  try {
+    const data = await getSessionMessages(req.user.sub, req.params.id);
+    return res.status(200).json(data);
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error('Get AI session messages error:', error);
+    return res.status(500).json({ message: 'Không thể tải nội dung đoạn chat.' });
+  }
+});
+
+router.delete('/sessions/:id', requireAuth, async (req, res) => {
+  try {
+    const result = await deleteChatSession(req.user.sub, req.params.id);
+    return res.status(200).json(result);
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error('Delete AI session error:', error);
+    return res.status(500).json({ message: 'Không thể xóa đoạn chat.' });
+  }
 });
 
 router.get('/history', requireAuth, async (req, res) => {
@@ -58,6 +97,7 @@ router.post('/chat', requireAuth, (req, res) => {
 
     try {
       const result = await sendChatMessage(req.user.sub, {
+        sessionId: req.body?.sessionId,
         prompt: req.body?.prompt,
         imageFile: req.file || null,
       });
