@@ -23,7 +23,9 @@ const secondhandRoutes = require('./routes/secondhandRoutes');
 const carpoolRoutes = require('./routes/carpoolRoutes');
 const walletRoutes = require('./routes/walletRoutes');
 const aiTutorRoutes = require('./routes/aiTutorRoutes');
+const syncRoutes = require('./routes/syncRoutes');
 const { initSocketServer } = require('./socket/socketServer');
+const { initDailyReminderCron } = require('./jobs/dailyReminderCron');
 
 const app = express();
 const server = http.createServer(app);
@@ -53,6 +55,7 @@ app.use('/api/secondhand', secondhandRoutes);
 app.use('/api/carpool', carpoolRoutes);
 app.use('/api/wallet', walletRoutes);
 app.use('/api/ai', aiTutorRoutes);
+app.use('/api/sync', syncRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'UniVerse QNU Server is running' });
@@ -61,6 +64,7 @@ app.get('/api/health', (req, res) => {
 initSocketServer(server);
 
 if (require.main === module) {
+  initDailyReminderCron();
   server.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
   });

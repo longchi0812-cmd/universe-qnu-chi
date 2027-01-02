@@ -67,6 +67,8 @@ model User {
   carpoolOffers          CarpoolOffer[]
   aiSessions             AiChatSession[]
   aiMessages             AiChatMessage[]
+  classroomAssignments   ClassroomAssignment[]
+  syncLogs               SyncLog[]
 }
 
 model AiChatSession {
@@ -611,4 +613,34 @@ model CarpoolOffer {
 
   @@unique([requestId, driverId])
   @@index([requestId, status])
+}
+
+model ClassroomAssignment {
+  id         Int       @id @default(autoincrement())
+  userId     Int
+  externalId String?
+  courseName String
+  title      String
+  dueDate    DateTime?
+  status     String    @default("ASSIGNED")
+  linkUrl    String?
+  syncedAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, externalId])
+  @@index([userId, dueDate])
+}
+
+model SyncLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  source    String
+  status    String   @default("SUCCESS")
+  summary   String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
