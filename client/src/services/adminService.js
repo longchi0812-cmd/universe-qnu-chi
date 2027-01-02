@@ -41,3 +41,33 @@ export async function importGradesBatch(rows) {
   const response = await api.post('/admin/grades/import', { rows });
   return response.data;
 }
+
+export async function getModerationOverview() {
+  const response = await api.get('/admin/moderation');
+  return response.data;
+}
+
+export async function resolvePostReport(reportId, payload) {
+  const response = await api.patch(`/admin/moderation/reports/${reportId}`, payload);
+  return response.data;
+}
+
+export async function deleteViolatingPost(postId) {
+  const response = await api.delete(`/admin/moderation/posts/${postId}`);
+  return response.data;
+}
+
+export async function deleteViolatingSecondhandItem(itemId) {
+  const response = await api.delete(`/admin/moderation/secondhand/${itemId}`);
+  return response.data;
+}
+
+export async function broadcastNotification(payload) {
+  const response = await api.post('/admin/notifications/broadcast', payload);
+  return response.data;
+}
+
+export async function auditCryptoLedger() {
+  const response = await api.get('/admin/ledger/audit');
+  return response.data;
+}
