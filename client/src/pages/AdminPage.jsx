@@ -20,8 +20,8 @@ const INITIAL_NEW_USER = {
   ucBalance: '250',
 };
 
-export default function AdminPage({ currentUser }) {
-  const [subTab, setSubTab] = useState('users'); // users | schedule
+export default function AdminPage({ currentUser, forcedTab }) {
+  const [subTab, setSubTab] = useState(forcedTab || 'users'); // users | schedule | grades | moderation
   const [overview, setOverview] = useState(null);
   const [scheduleData, setScheduleData] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -53,6 +53,14 @@ export default function AdminPage({ currentUser }) {
   useEffect(() => {
     loadOverview('');
   }, []);
+
+  useEffect(() => {
+    if (forcedTab) {
+      setSubTab(forcedTab);
+      setError('');
+      setSuccess('');
+    }
+  }, [forcedTab]);
 
   const handleAutoSchedule = async () => {
     setError('');
