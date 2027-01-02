@@ -1,4 +1,5 @@
 const prisma = require('../prismaClient');
+const { appendLedgerBlock } = require('./walletService');
 
 const ALLOWED_CATEGORIES = ['Mua đồ', 'In ấn', 'Lấy hàng', 'Khác'];
 
@@ -121,15 +122,13 @@ async function createErrandOrder(userId, payload) {
       },
     });
 
-    await tx.ucLedger.create({
-      data: {
-        userId: uid,
-        amountUc: -totalUc,
-        balanceAfter: updatedUser.ucBalance,
-        type: 'ERRAND_ESCROW',
-        description: `Tạm khóa UC đơn nhờ đi hộ: ${title}`,
-        referenceId: order.id,
-      },
+    await appendLedgerBlock(tx, {
+      userId: uid,
+      amountUc: -totalUc,
+      balanceAfter: updatedUser.ucBalance,
+      type: 'ERRAND_ESCROW',
+      description: `Tạm khóa UC đơn nhờ đi hộ: ${title}`,
+      referenceId: order.id,
     });
 
     return order;
@@ -204,15 +203,13 @@ async function requestCancelErrand(userId, orderIdInput, reasonInput) {
         select: { ucBalance: true },
       });
 
-      await tx.ucLedger.create({
-        data: {
-          userId: order.requesterId,
-          amountUc: order.totalUc,
-          balanceAfter: refundedUser.ucBalance,
-          type: 'ERRAND_REFUND',
-          description: `Hoàn UC hủy đơn chưa có runner: ${order.title}`,
-          referenceId: order.id,
-        },
+      await appendLedgerBlock(tx, {
+        userId: order.requesterId,
+        amountUc: order.totalUc,
+        balanceAfter: refundedUser.ucBalance,
+        type: 'ERRAND_REFUND',
+        description: `Hoàn UC hủy đơn chưa có runner: ${order.title}`,
+        referenceId: order.id,
       });
       return 'Đã hủy đơn và hoàn lại xu UC tạm khóa.';
     }
@@ -269,15 +266,13 @@ async function resolveCancelErrand(userId, orderIdInput, approve) {
         select: { ucBalance: true },
       });
 
-      await tx.ucLedger.create({
-        data: {
-          userId: order.requesterId,
-          amountUc: order.totalUc,
-          balanceAfter: refundedUser.ucBalance,
-          type: 'ERRAND_REFUND',
-          description: `Hoàn UC do hai bên đồng ý hủy đơn: ${order.title}`,
-          referenceId: order.id,
-        },
+      await appendLedgerBlock(tx, {
+        userId: order.requesterId,
+        amountUc: order.totalUc,
+        balanceAfter: refundedUser.ucBalance,
+        type: 'ERRAND_REFUND',
+        description: `Hoàn UC do hai bên đồng ý hủy đơn: ${order.title}`,
+        referenceId: order.id,
       });
       return 'Đã đồng ý hủy đơn và hoàn xu UC cho người đăng.';
     }
@@ -325,15 +320,13 @@ async function completeErrandOrder(userId, orderIdInput) {
       select: { ucBalance: true },
     });
 
-    await tx.ucLedger.create({
-      data: {
-        userId: order.runnerId,
-        amountUc: order.totalUc,
-        balanceAfter: updatedRunner.ucBalance,
-        type: 'ERRAND_PAYOUT',
-        description: `Nhận tiền công + tip đơn nhờ đi hộ: ${order.title}`,
-        referenceId: order.id,
-      },
+    await appendLedgerBlock(tx, {
+      userId: order.runnerId,
+      amountUc: order.totalUc,
+      balanceAfter: updatedRunner.ucBalance,
+      type: 'ERRAND_PAYOUT',
+      description: `Nhận tiền công + tip đơn nhờ đi hộ: ${order.title}`,
+      referenceId: order.id,
     });
   });
 }

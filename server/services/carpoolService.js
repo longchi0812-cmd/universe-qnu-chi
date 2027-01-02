@@ -1,4 +1,5 @@
 const prisma = require('../prismaClient');
+const { appendLedgerBlock } = require('./walletService');
 
 const PUBLIC_USER_SELECT = {
   id: true,
@@ -224,15 +225,13 @@ async function acceptCarpoolOffer(passengerIdInput, offerIdInput) {
       },
     });
 
-    await tx.ucLedger.create({
-      data: {
-        userId: passengerId,
-        amountUc: -offer.priceUc,
-        balanceAfter: updatedPassenger.ucBalance,
-        type: 'CARPOOL_ESCROW',
-        description: `Tạm khóa UC đi chung xe: ${offer.request.pickupAddress} → ${offer.request.dropoffAddress}`,
-        referenceId: offer.requestId,
-      },
+    await appendLedgerBlock(tx, {
+      userId: passengerId,
+      amountUc: -offer.priceUc,
+      balanceAfter: updatedPassenger.ucBalance,
+      type: 'CARPOOL_ESCROW',
+      description: `Tạm khóa UC đi chung xe: ${offer.request.pickupAddress} → ${offer.request.dropoffAddress}`,
+      referenceId: offer.requestId,
     });
   });
 }
@@ -271,15 +270,13 @@ async function completeCarpoolTrip(passengerIdInput, requestIdInput) {
       select: { ucBalance: true },
     });
 
-    await tx.ucLedger.create({
-      data: {
-        userId: request.driverId,
-        amountUc: request.agreedPriceUc,
-        balanceAfter: updatedDriver.ucBalance,
-        type: 'CARPOOL_PAYOUT',
-        description: `Hoàn tất chuyến đi chung: ${request.pickupAddress} → ${request.dropoffAddress}`,
-        referenceId: request.id,
-      },
+    await appendLedgerBlock(tx, {
+      userId: request.driverId,
+      amountUc: request.agreedPriceUc,
+      balanceAfter: updatedDriver.ucBalance,
+      type: 'CARPOOL_PAYOUT',
+      description: `Hoàn tất chuyến đi chung: ${request.pickupAddress} → ${request.dropoffAddress}`,
+      referenceId: request.id,
     });
   });
 }

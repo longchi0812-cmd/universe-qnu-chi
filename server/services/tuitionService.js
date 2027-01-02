@@ -1,4 +1,5 @@
 const prisma = require('../prismaClient');
+const { appendLedgerBlock } = require('./walletService');
 
 const UC_TO_VND_RATE = 10000;
 
@@ -179,15 +180,13 @@ async function payTuitionWithUc(userId, { invoiceId, ucAmount }) {
       },
     });
 
-    await tx.ucLedger.create({
-      data: {
-        userId: uid,
-        amountUc: -ucToPay,
-        balanceAfter: updatedUser.ucBalance,
-        type: 'TUITION_PAYMENT',
-        description: `Đóng học phí ${invoice.semester} (${paidVndDelta.toLocaleString('vi-VN')} VNĐ)`,
-        referenceId: invoice.id,
-      },
+    await appendLedgerBlock(tx, {
+      userId: uid,
+      amountUc: -ucToPay,
+      balanceAfter: updatedUser.ucBalance,
+      type: 'TUITION_PAYMENT',
+      description: `Đóng học phí ${invoice.semester} (${paidVndDelta.toLocaleString('vi-VN')} VNĐ)`,
+      referenceId: invoice.id,
     });
   });
 
