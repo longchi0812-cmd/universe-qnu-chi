@@ -1,3 +1,4 @@
+const prisma = require('../prismaClient');
 const { verifyToken } = require('../utils/jwt');
 
 function requireAuth(req, res, next) {
@@ -16,11 +17,23 @@ function requireAuth(req, res, next) {
   }
 }
 
-function requireAdmin(req, res, next) {
-  if (!req.user || req.user.role !== 'ADMIN') {
-    return res.status(403).json({ message: 'Bạn không có quyền truy cập chức năng quản trị.' });
+async function requireAdmin(req, res, next) {
+  try {
+    if (!req.user?.sub) {
+      return res.status(401).json({ message: 'Bạn cần đăng nhập.' });
+    }
+    const dbUser = await prisma.user.findUnique({
+      where: { id: Number(req.user.sub) },
+      select: { role: true },
+    });
+    if (!dbUser || dbUser.role !== 'ADMIN') {
+      return res.status(403).json({ message: 'Bạn không có quyền truy cập chức năng quản trị.' });
+    }
+    return next();
+  } catch (error) {
+    console.error('Admin auth check error:', error);
+    return res.status(500).json({ message: 'Không thể xác thực quyền quản trị.' });
   }
-  return next();
 }
 
 module.exports = {

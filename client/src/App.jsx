@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AdminPage from './pages/AdminPage';
 import AiTutorPage from './pages/AiTutorPage';
 import CarpoolPage from './pages/CarpoolPage';
 import ChatPage from './pages/ChatPage';
@@ -357,6 +358,19 @@ function App() {
               >
                 Ngân hàng Quiz
               </button>
+              {user.role === 'ADMIN' && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('admin')}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    activeTab === 'admin'
+                      ? 'bg-purple-600 text-white'
+                      : 'text-purple-700 bg-purple-50 hover:bg-purple-100'
+                  }`}
+                >
+                  Quản trị hệ thống
+                </button>
+              )}
               <div className="relative">
                 <button
                   type="button"
@@ -505,6 +519,8 @@ function App() {
               setUser((prev) => (prev ? { ...prev, ucBalance: newBalance } : prev))
             }
           />
+        ) : activeTab === 'admin' && user.role === 'ADMIN' ? (
+          <AdminPage currentUser={user} />
         ) : activeTab === 'reputation' ? (
           <ReputationPage />
         ) : (

@@ -1,0 +1,71 @@
+const express = require('express');
+const { requireAuth, requireAdmin } = require('../middleware/authMiddleware');
+const {
+  getAdminOverview,
+  createUserByAdmin,
+  updateUserRole,
+  deleteUserAccount,
+} = require('../services/adminService');
+
+const router = express.Router();
+
+router.use(requireAuth, requireAdmin);
+
+router.get('/overview', async (req, res) => {
+  try {
+    const data = await getAdminOverview(req.query.q);
+    return res.status(200).json(data);
+  } catch (error) {
+    console.error('Admin overview error:', error);
+    return res.status(500).json({ message: 'Không thể tải thống kê quản trị.' });
+  }
+});
+
+router.post('/users', async (req, res) => {
+  try {
+    const user = await createUserByAdmin(req.body || {});
+    return res.status(201).json({
+      message: `Đã thêm tài khoản ${user.fullName} thành công.`,
+      user,
+    });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error('Admin create user error:', error);
+    return res.status(500).json({ message: 'Không thể thêm tài khoản mới.' });
+  }
+});
+
+router.patch('/users/:id/role', async (req, res) => {
+  try {
+    const user = await updateUserRole(req.user.sub, req.params.id, req.body?.role);
+    return res.status(200).json({
+      message: `Đã cập nhật quyền tài khoản ${user.fullName} thành ${user.role}.`,
+      user,
+    });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error('Admin update role error:', error);
+    return res.status(500).json({ message: 'Không thể cập nhật quyền tài khoản.' });
+  }
+});
+
+router.delete('/users/:id', async (req, res) => {
+  try {
+    const result = await deleteUserAccount(req.user.sub, req.params.id);
+    return res.status(200).json({
+      message: `Đã xóa tài khoản ${result.deletedName}.`,
+    });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error('Admin delete user error:', error);
+    return res.status(500).json({ message: 'Không thể xóa tài khoản.' });
+  }
+});
+
+module.exports = router;
